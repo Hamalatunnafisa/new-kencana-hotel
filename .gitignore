@@ -1,0 +1,10 @@
+/vendor/
+.env
+config/database.php
+/uploads/*/*
+!/uploads/*/.gitkeep
+newkencana.html
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

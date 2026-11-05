@@ -1,0 +1,6 @@
+{
+    "name": "kencana/new-kencana-hotel",
+    "require": {
+        "phpmailer/phpmailer": "^7.1"
+    }
+}
