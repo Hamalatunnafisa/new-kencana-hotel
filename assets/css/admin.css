@@ -1,0 +1,25 @@
+:root,[data-theme="dark"]{
+  --text:#fff; --muted:rgba(255,255,255,.62); --accent:#7fa6ff; --accent2:#4f7dff;
+  --glass:rgba(255,255,255,.09); --glass-b:rgba(255,255,255,.22); --panel:rgba(8,16,46,.62);
+  --input:rgba(255,255,255,.07); --err:#ffb4b4;
+  --bg:radial-gradient(900px 500px at 10% 0%,rgba(79,125,255,.35),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(127,166,255,.22),transparent 60%),linear-gradient(160deg,#050d26,#0b1b45 55%,#050d26);
+  --veil:linear-gradient(180deg,rgba(5,13,38,.55),rgba(5,13,38,.88));
+  --shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16);
+}
+[data-theme="light"]{
+  --text:#0b1b45; --muted:rgba(11,27,69,.62); --accent:#1d3a85; --accent2:#2f5bff;
+  --glass:rgba(255,255,255,.55); --glass-b:rgba(255,255,255,.95); --panel:rgba(255,255,255,.78);
+  --input:rgba(11,27,69,.06); --err:#b91c1c;
+  --bg:radial-gradient(900px 500px at 10% 0%,rgba(79,125,255,.28),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(127,166,255,.3),transparent 60%),linear-gradient(160deg,#e8eeff,#d6e2ff 55%,#eef2ff);
+  --veil:linear-gradient(180deg,rgba(232,238,255,.55),rgba(226,234,255,.9));
+  --shadow:0 30px 70px rgba(29,58,133,.22),inset 0 1px 0 rgba(255,255,255,.9);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;font-size:14px;color:var(--text);min-height:100vh;-webkit-overflow-scrolling:touch}
+*{scrollbar-width:thin;scrollbar-color:rgba(127,166,255,.28) transparent}
+*::-webkit-scrollbar{width:6px;height:6px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:rgba(127,166,255,.28);border-radius:99px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+.theme{position:fixed;top:18px;right:18px;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;
+  color:var(--text);font-size:17px;background:var(--glass);border:1px solid var(--glass-b);border-radius:12px;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:10}
