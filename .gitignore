@@ -1,6 +1,7 @@
 /vendor/
 .env
 config/database.php
+config/google.php
 /uploads/*/*
 !/uploads/*/.gitkeep
 newkencana.html

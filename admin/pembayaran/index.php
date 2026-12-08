@@ -219,14 +219,14 @@ $pesananOpt = $pdo->query("SELECT p.id_pemesanan, t.nama AS tamu, p.status_pesan
 $refundReq = (int)$pdo->query("SELECT COUNT(*) c FROM tb_pembatalan WHERE status_pembatalan='Requested'")->fetch()['c'];
 $payPendingCount = (int)($sum['c_pending'] ?? 0);
 
-function rp($n){ if($n===null||$n==='') return '-'; return 'Rp'.number_format((float)$n,0,',','.'); }
-function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; }
-function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); }
-function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; }
-function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; }
-function dtmin($d){ if(!$d) return ''; $t=strtotime($d); return $t?date('Y-m-d\\TH:i',$t):''; }
-function payClass($st){ return ['Pending'=>'p-warn','Success'=>'p-ok','Failed'=>'p-bad','Expired'=>'p-mute'][$st] ?? 'p-mute'; }
-function stClass($st){ return ['Pending'=>'p-warn','Confirmed'=>'p-info','Checked-in'=>'p-ok','Completed'=>'p-mute','Cancelled'=>'p-bad'][$st] ?? 'p-mute'; }
+if (!function_exists('rp')) { function rp($n){ if($n===null||$n==='') return '-'; return 'Rp'.number_format((float)$n,0,',','.'); } }
+if (!function_exists('initials')) { function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; } }
+if (!function_exists('shortName')) { function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); } }
+if (!function_exists('dmy')) { function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; } }
+if (!function_exists('dtm')) { function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; } }
+if (!function_exists('dtmin')) { function dtmin($d){ if(!$d) return ''; $t=strtotime($d); return $t?date('Y-m-d\\TH:i',$t):''; } }
+if (!function_exists('payClass')) { function payClass($st){ return ['Pending'=>'p-warn','Success'=>'p-ok','Failed'=>'p-bad','Expired'=>'p-mute'][$st] ?? 'p-mute'; } }
+if (!function_exists('stClass')) { function stClass($st){ return ['Pending'=>'p-warn','Confirmed'=>'p-info','Checked-in'=>'p-ok','Completed'=>'p-mute','Cancelled'=>'p-bad'][$st] ?? 'p-mute'; } }
 $ini = initials($adm['nama']); $nmShort = shortName($adm['nama']);
 $roleLabel = $adm['peran']; $roleKey = $super ? 'super' : 'staff';
 
@@ -288,27 +288,28 @@ function icon($name, $class='icon') {
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="overlay" id="overlay"></div>
 <div class="app">
   <aside class="side glass" id="sidebar">
     <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div class="logo-txt"><b>NEW KENCANA</b><small>HOTEL · ADMIN</small></div></div>
     <nav class="nav">
       <div class="nav-group">Operasional</div>
-      <a href="../index.php"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
-      <a href="../pemesanan/index.php"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
+      <a href="../"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
+      <a href="../pemesanan/"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
       <a href="../pemesanan/checkin.php"><span class="ic"><?= icon('key') ?></span><span class="label">Check-in / Check-out</span></a>
-      <a href="../kamar/index.php"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
-      <a href="../kritik/index.php"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
-      <a href="../log/index.php"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
+      <a href="../kamar/"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
+      <a href="../kritik/"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
+      <a href="../log/"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
       <div class="nav-group">Keuangan</div>
-      <a class="on" href="index.php"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPendingCount>0): ?><span class="tag"><?= $payPendingCount ?></span><?php endif; ?></a>
-      <a href="../denda/index.php"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
-      <a href="../pembatalan/index.php"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
-      <?php if($super): ?><a href="../laporan/index.php"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
+      <a class="on" href="./"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPendingCount>0): ?><span class="tag"><?= $payPendingCount ?></span><?php endif; ?></a>
+      <a href="../denda/"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
+      <a href="../pembatalan/"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
+      <?php if($super): ?><a href="../laporan/"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
       <div class="nav-group">Pengelolaan</div>
       <a href="../kamar/tipe.php"><span class="ic"><?= icon('money') ?></span><span class="label">Tarif &amp; Tipe Kamar</span></a>
       <a href="../pengaturan/konten.php"><span class="ic"><?= icon('globe') ?></span><span class="label">Konten Website</span></a>
-      <a href="../pengaturan/index.php"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
+      <a href="../pengaturan/"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
     </nav>
     <div class="side-foot"><span class="dot"></span><span class="label"><?= e(dmy($today)) ?> · <?= e($now) ?> WIB</span></div>
   </aside>
@@ -320,14 +321,14 @@ function icon($name, $class='icon') {
       <div class="spacer"></div>
       <span class="role-badge <?= e($roleKey) ?>"><?= icon($super?'crown':'shield','icon sm') ?> <span class="role-text"><?= e($roleLabel) ?></span></span>
       <button class="ibtn" id="themeBtn" type="button" title="Ganti tema"></button>
-      <a class="prof" href="../profil/index.php" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
+      <a class="prof" href="../profil/" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
       <a class="ibtn" href="../logout.php" title="Keluar"><?= icon('logout') ?></a>
 </header>
 
     <section class="page">
       <div class="ph hero">
         <div><h1>Kasir &amp; Pembayaran</h1><p>Pencatatan dan verifikasi pembayaran berdasarkan <b>tb_pembayaran</b> (metode, jenis, status, jumlah, waktu/batas bayar). Data terkait pemesanan, tamu, dan tagihan.</p></div>
-        <div class="ph-act"><a class="btn ghost" href="../index.php">Dashboard</a></div>
+        <div class="ph-act"><a class="btn ghost" href="../">Dashboard</a></div>
       </div>
 
       <?php if($msg): ?><div class="notice ok glass"><?= icon('check','icon sm') ?> <?= e($msg) ?></div><?php endif; ?>
@@ -388,7 +389,7 @@ function icon($name, $class='icon') {
             <option value="E-Wallet" <?= $metodeF==='E-Wallet'?'selected':'' ?>>E-Wallet</option>
           </select></div>
           <div class="fg"><label>&nbsp;</label><button class="btn" type="submit"><?= icon('filter','icon sm') ?> Terapkan</button></div>
-          <?php if($q!==''||$statusF!=='all'||$metodeF!=='all'): ?><div class="fg"><label>&nbsp;</label><a class="btn ghost" href="index.php">Reset</a></div><?php endif; ?>
+          <?php if($q!==''||$statusF!=='all'||$metodeF!=='all'): ?><div class="fg"><label>&nbsp;</label><a class="btn ghost" href="./">Reset</a></div><?php endif; ?>
         </form>
         <div class="tw"><table><thead><tr><th>ID / Waktu</th><th>Pemesanan & Tamu</th><th>Metode / Jenis</th><th>Jumlah</th><th>Status</th><th>Kelola</th></tr></thead><tbody>
           <?php if(!$rows): ?><tr><td colspan="6" class="empty">Tidak ada data pembayaran.</td></tr><?php endif; foreach($rows as $r): ?>
@@ -440,5 +441,7 @@ function icon($name, $class='icon') {
   </div>
 </div>
 <script src="<?= asset('js/dashboard.js') ?>"></script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../../includes/lenis.php'; ?>
 </body>
 </html>

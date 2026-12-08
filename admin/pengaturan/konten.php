@@ -48,19 +48,105 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       } elseif ($act === 'add_galeri') {
         $id = trim($_POST['id_foto'] ?? '');
         $nama = trim($_POST['nama_berkas'] ?? '');
+        $caption = trim($_POST['caption'] ?? '');
         $urutan = (int)($_POST['urutan'] ?? 0);
         $jenis = trim($_POST['jenis'] ?? '');
         $id_kat = trim($_POST['id_kategori'] ?? '');
-        if ($id === '' || $nama === '') { $err = 'ID foto dan nama berkas wajib diisi.'; }
-        elseif (!preg_match('/^[A-Za-z0-9\-]{1,10}$/',$id)) { $err = 'Format ID foto tidak valid.'; }
+        $uploadedPath = null;
+        if (isset($_FILES['berkas_foto']) && is_array($_FILES['berkas_foto']) && ($_FILES['berkas_foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+          $f = $_FILES['berkas_foto'];
+          if ($f['error'] !== UPLOAD_ERR_OK) { $err = 'Gagal mengunggah file foto.'; }
+          elseif (($f['size'] ?? 0) > 5 * 1024 * 1024) { $err = 'Ukuran foto maksimal 5 MB.'; }
+          else {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = $finfo ? finfo_file($finfo, $f['tmp_name']) : mime_content_type($f['tmp_name']);
+            if ($finfo) finfo_close($finfo);
+            $extMap = ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
+            $ext = $extMap[$mime] ?? strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg','jpeg','png','webp'], true)) { $err = 'Format foto harus JPG, PNG, atau WebP.'; }
+            else {
+              $dirFs = __DIR__ . '/../../uploads/galeri';
+              if (!is_dir($dirFs)) @mkdir($dirFs, 0777, true);
+              $safeBase = preg_replace('/[^A-Za-z0-9\-]+/','-', $id !== '' ? $id : 'galeri');
+              $fname = $safeBase . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(3)) . '.' . ($ext==='jpeg'?'jpg':$ext);
+              if (move_uploaded_file($f['tmp_name'], $dirFs . '/' . $fname)) {
+                $uploadedPath = 'uploads/galeri/' . $fname;
+              } else { $err = 'Gagal menyimpan file foto ke server.'; }
+            }
+          }
+        }
+        if (!$err && $uploadedPath) { $nama = $uploadedPath; }
+        if (!$err && ($id === '' || $nama === '')) { $err = 'ID foto wajib diisi dan pilih file foto (atau isi nama berkas).'; }
+        elseif (!$err && !preg_match('/^[A-Za-z0-9\-]{1,10}$/',$id)) { $err = 'Format ID foto tidak valid.'; }
+        elseif (!$err) {
+          $st = $pdo->prepare("INSERT INTO tb_galeri (id_foto,id_admin,nama_berkas,caption,urutan,jenis,id_kategori) VALUES (?,?,?,?,?,?,?)");
+          $st->execute([$id,$adm['id'],$nama,$caption!==''?$caption:null,$urutan,$jenis!==''?$jenis:null,$id_kat!==''?$id_kat:null]);
+          $msg = $uploadedPath ? 'Foto berhasil diunggah dan data galeri ditambahkan.' : 'Data galeri ditambahkan.';
+        } elseif ($uploadedPath) { @unlink(__DIR__ . '/../../' . $uploadedPath); }
+      } elseif ($act === 'edit_galeri') {
+        $id = trim($_POST['id_foto'] ?? '');
+        $caption = trim($_POST['caption'] ?? '');
+        $urutan = (int)($_POST['urutan'] ?? 0);
+        $jenis = trim($_POST['jenis'] ?? '');
+        $id_kat = trim($_POST['id_kategori'] ?? '');
+        $nama = trim($_POST['nama_berkas'] ?? '');
+        if ($id === '' || strpos($id,'ASET-')===0) { $err = 'Data galeri tidak valid untuk diubah.'; }
         else {
-          $st = $pdo->prepare("INSERT INTO tb_galeri (id_foto,id_admin,nama_berkas,urutan,jenis,id_kategori) VALUES (?,?,?,?,?,?)");
-          $st->execute([$id,$adm['id'],$nama,$urutan,$jenis!==''?$jenis:null,$id_kat!==''?$id_kat:null]);
-          $msg = 'Data galeri ditambahkan.';
+          $st0 = $pdo->prepare("SELECT nama_berkas FROM tb_galeri WHERE id_foto=?");
+          $st0->execute([$id]);
+          $cur = $st0->fetch();
+          if (!$cur) { $err = 'Data galeri tidak ditemukan.'; }
+          else {
+            $namaFinal = $nama !== '' ? $nama : ($cur['nama_berkas'] ?? '');
+            $uploadedPath = null;
+            $oldPath = $cur['nama_berkas'] ?? '';
+            if (isset($_FILES['berkas_foto']) && is_array($_FILES['berkas_foto']) && ($_FILES['berkas_foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+              $f = $_FILES['berkas_foto'];
+              if ($f['error'] !== UPLOAD_ERR_OK) { $err = 'Gagal mengunggah file foto baru.'; }
+              elseif (($f['size'] ?? 0) > 5 * 1024 * 1024) { $err = 'Ukuran foto maksimal 5 MB.'; }
+              else {
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                $mime = $finfo ? finfo_file($finfo, $f['tmp_name']) : mime_content_type($f['tmp_name']);
+                if ($finfo) finfo_close($finfo);
+                $extMap = ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
+                $ext = $extMap[$mime] ?? strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION));
+                if (!in_array($ext, ['jpg','jpeg','png','webp'], true)) { $err = 'Format foto harus JPG, PNG, atau WebP.'; }
+                else {
+                  $dirFs = __DIR__ . '/../../uploads/galeri';
+                  if (!is_dir($dirFs)) @mkdir($dirFs, 0777, true);
+                  $safeBase = preg_replace('/[^A-Za-z0-9\-]+/','-', $id);
+                  $fname = $safeBase . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(3)) . '.' . ($ext==='jpeg'?'jpg':$ext);
+                  if (move_uploaded_file($f['tmp_name'], $dirFs . '/' . $fname)) {
+                    $uploadedPath = 'uploads/galeri/' . $fname;
+                    $namaFinal = $uploadedPath;
+                  } else { $err = 'Gagal menyimpan file foto baru ke server.'; }
+                }
+              }
+            }
+            if (!$err) {
+              if ($namaFinal === '') { $err = 'Nama berkas/path foto tidak boleh kosong.'; }
+              else {
+                $st = $pdo->prepare("UPDATE tb_galeri SET id_admin=?, nama_berkas=?, caption=?, urutan=?, jenis=?, id_kategori=? WHERE id_foto=?");
+                $st->execute([$adm['id'],$namaFinal,$caption!==''?$caption:null,$urutan,$jenis!==''?$jenis:null,$id_kat!==''?$id_kat:null,$id]);
+                if ($uploadedPath && $oldPath && $oldPath !== $uploadedPath && strpos($oldPath,'uploads/galeri/')===0) {
+                  $oldFs = __DIR__ . '/../../' . $oldPath;
+                  if (is_file($oldFs)) @unlink($oldFs);
+                }
+                $msg = $uploadedPath ? 'Foto/caption galeri diperbarui (foto diganti).' : 'Data/caption galeri diperbarui.';
+              }
+            } elseif ($uploadedPath) { @unlink(__DIR__ . '/../../' . $uploadedPath); }
+          }
         }
       } elseif ($act === 'del_galeri') {
         $id = $_POST['id_foto'] ?? '';
+        $st0 = $pdo->prepare("SELECT nama_berkas FROM tb_galeri WHERE id_foto=?");
+        $st0->execute([$id]);
+        $cur = $st0->fetch();
         $pdo->prepare("DELETE FROM tb_galeri WHERE id_foto=?")->execute([$id]);
+        if ($cur && !empty($cur['nama_berkas']) && strpos($cur['nama_berkas'],'uploads/galeri/')===0) {
+          $fs = __DIR__ . '/../../' . $cur['nama_berkas'];
+          if (is_file($fs)) @unlink($fs);
+        }
         $msg = 'Data galeri dihapus.';
       }
     } catch (Throwable $e) {
@@ -150,27 +236,28 @@ function icon($name, $class='icon') {
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="overlay" id="overlay"></div>
 <div class="app">
   <aside class="side glass" id="sidebar">
     <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div class="logo-txt"><b>NEW KENCANA</b><small>HOTEL · ADMIN</small></div></div>
     <nav class="nav">
       <div class="nav-group">Operasional</div>
-      <a href="../index.php"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
-      <a href="../pemesanan/index.php"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
+      <a href="../"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
+      <a href="../pemesanan/"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
       <a href="../pemesanan/checkin.php"><span class="ic"><?= icon('key') ?></span><span class="label">Check-in / Check-out</span></a>
-      <a href="../kamar/index.php"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
-      <a href="../kritik/index.php"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
-      <a href="../log/index.php"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
+      <a href="../kamar/"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
+      <a href="../kritik/"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
+      <a href="../log/"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
       <div class="nav-group">Keuangan</div>
-      <a href="../pembayaran/index.php"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
-      <a href="../denda/index.php"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
-      <a href="../pembatalan/index.php"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
-      <a href="../laporan/index.php"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
+      <a href="../pembayaran/"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
+      <a href="../denda/"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
+      <a href="../pembatalan/"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
+      <a href="../laporan/"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
       <div class="nav-group">Pengelolaan</div>
       <a href="../kamar/tipe.php"><span class="ic"><?= icon('money') ?></span><span class="label">Tarif &amp; Tipe Kamar</span></a>
       <a class="on" href="konten.php"><span class="ic"><?= icon('globe') ?></span><span class="label">Konten Website</span></a>
-      <a href="index.php"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a>
+      <a href="./"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a>
     </nav>
     <div class="side-foot"><span class="dot"></span><span class="label"><?= e(dmy($today)) ?> · <?= e($now) ?> WIB</span></div>
   </aside>
@@ -182,14 +269,14 @@ function icon($name, $class='icon') {
       <div class="spacer"></div>
       <span class="role-badge <?= e($roleKey) ?>"><?= icon('crown','icon sm') ?> <span class="role-text"><?= e($roleLabel) ?></span></span>
       <button class="ibtn" id="themeBtn" type="button" title="Ganti tema"></button>
-      <a class="prof" href="../profil/index.php" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
+      <a class="prof" href="../profil/" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
       <a class="ibtn" href="../logout.php" title="Keluar"><?= icon('logout') ?></a>
 </header>
 
     <section class="page">
       <div class="ph hero">
         <div><h1>Konten Website</h1><p>Kelola konten publik yang tersimpan di database: konten teks (key-value), pengumuman/berita, dan galeri foto. Akses Super Admin.</p></div>
-        <div class="ph-act"><a class="btn ghost" href="../index.php">Dashboard</a></div>
+        <div class="ph-act"><a class="btn ghost" href="../">Dashboard</a></div>
       </div>
 
       <?php if($msg): ?><div class="notice ok glass"><?= icon('check','icon sm') ?> <?= e($msg) ?></div><?php endif; ?>
@@ -251,20 +338,24 @@ function icon($name, $class='icon') {
 
           <div class="card glass">
             <div class="card-h"><div><h2>Tambah galeri</h2><div class="sub">Data berkas foto (nama berkas/urutan/jenis/kategori)</div></div></div>
-            <form method="post">
+            <form method="post" enctype="multipart/form-data">
               <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
               <input type="hidden" name="action" value="add_galeri">
               <div class="row">
                 <div class="fg" style="max-width:160px"><label>ID foto</label><input name="id_foto" maxlength="10" placeholder="GF-001" required></div>
-                <div class="fg"><label>Nama berkas</label><input name="nama_berkas" maxlength="255" placeholder="contoh: deluxe-402.jpg" required></div>
+                <div class="fg"><label>Unggah foto</label><input type="file" name="berkas_foto" accept="image/jpeg,image/png,image/webp"></div>
               </div>
+              <div class="row">
+                <div class="fg"><label>Nama berkas / path (opsional jika unggah)</label><input name="nama_berkas" maxlength="255" placeholder="otomatis dari unggahan, atau isi path/nama berkas"></div>
+              </div>
+              <div class="fg"><label>Caption / Keterangan foto</label><input name="caption" maxlength="255" placeholder="mis. Suasana kamar, Lobi hotel, Area parkir—"></div>
               <div class="row">
                 <div class="fg"><label>Urutan</label><input type="number" name="urutan" value="0"></div>
                 <div class="fg"><label>Jenis</label><input name="jenis" maxlength="30" placeholder="banner / kamar / fasilitas"></div>
                 <div class="fg"><label>Kategori kamar</label><select name="id_kategori"><option value="">- (opsional) -</option><?php foreach($kategoriList as $kk): ?><option value="<?= e($kk['id_kategori']) ?>"><?= e($kk['nama_kategori']) ?> (<?= e($kk['id_kategori']) ?>)</option><?php endforeach; ?></select></div>
               </div>
-              <button class="btn" type="submit"><?= icon('plus','icon sm') ?> Tambah galeri</button>
-              <div class="mini" style="margin-top:8px;color:var(--muted);font-size:12px">Catatan: unggah file fisik dikelola terpisah; kolom ini menyimpan metadata/nama berkas sesuai database.</div>
+              <button class="btn" type="submit"><?= icon('plus','icon sm') ?> Unggah & tambah galeri</button>
+              <div class="mini" style="margin-top:8px;color:var(--muted);font-size:12px">Pilih file foto (JPG/PNG/WebP, maks 5 MB) untuk diunggah ke server; nama berkas/path akan tersimpan otomatis. Isi caption/keterangan agar foto mudah dikenali di website. Anda juga bisa mengisi path/nama berkas manual tanpa unggah.</div>
             </form>
           </div>
         </div>
@@ -289,19 +380,46 @@ function icon($name, $class='icon') {
       </div>
 
       <div class="card glass">
-        <div class="card-h"><div><h2>Galeri Foto</h2><div class="sub"><?= count($galeriTampil) ?> item (termasuk aset foto tipe kamar)</div></div></div>
-        <div class="tw"><table><thead><tr><th>ID</th><th>Nama berkas</th><th>Jenis</th><th>Kategori</th><th>Urutan</th><th>Aksi</th></tr></thead><tbody>
+        <div class="card-h"><div><h2>Galeri Foto</h2><div class="sub"><?= count($galeriTampil) ?> item (termasuk aset foto tipe kamar). Foto dapat diganti dan caption dapat diubah (item non-aset).</div></div></div>
+        <div class="tw"><table><thead><tr><th>ID & Foto</th><th>Caption / Keterangan</th><th>Jenis</th><th>Kategori</th><th>Urutan</th><th>Kelola</th></tr></thead><tbody>
           <?php if(!$galeriTampil): ?><tr><td colspan="6" class="empty">Belum ada data galeri.</td></tr><?php endif; foreach($galeriTampil as $g): $isAset = strpos((string)$g['id_foto'],'ASET-')===0; ?>
           <tr>
-            <td><b><?= e($g['id_foto']) ?></b><small><?= e($g['admin_nama'] ?? '-') ?></small></td>
-            <td class="mono"><?= e($g['nama_berkas']) ?><?php if($isAset): ?><div><a href="<?= e(BASE_URL.'/'.ltrim($g['nama_berkas'],'/')) ?>" target="_blank" rel="noopener" style="font-size:12px;color:var(--accent)">Lihat foto</a></div><?php endif; ?></td>
+            <td><?php $nb=(string)$g['nama_berkas']; $isImg=preg_match('/\.(jpe?g|png|webp)$/i',$nb) || strpos($nb,'uploads/galeri/')===0 || strpos($nb,'assets/img/')===0; ?>
+              <b><?= e($g['id_foto']) ?></b><small><?= e($g['admin_nama'] ?? '-') ?></small>
+              <?php if($nb!==''): $href = preg_match('~^https?://~',$nb)?$nb:BASE_URL.'/'.ltrim($nb,'/'); ?>
+                <?php if($isImg): ?><div style="margin-top:6px"><img src="<?= e($href) ?>" alt="<?= e($g['caption'] ?? '') ?>" style="width:96px;height:64px;object-fit:cover;object-position:center;border-radius:6px;border:1px solid var(--line)"></div><?php endif; ?>
+                <div style="margin-top:4px"><a href="<?= e($href) ?>" target="_blank" rel="noopener" style="font-size:12px;color:var(--accent)">Lihat foto</a></div>
+                <div class="mono" style="font-size:11px;opacity:.75;word-break:break-all;max-width:220px"><?= e($nb) ?></div>
+              <?php endif; ?>
+            </td>
+            <td style="min-width:180px"><?= e(($g['caption'] ?? '') !== '' ? $g['caption'] : '-') ?></td>
             <td><?= e($g['jenis'] ?: '-') ?></td>
             <td><?= e($g['nama_kategori'] ?: ($g['id_kategori'] ?: '-')) ?></td>
             <td><?= (int)$g['urutan'] ?></td>
-            <td><div class="actions">
-              <?php if(!$isAset): ?><form method="post" onsubmit="return confirm('Hapus data galeri ini?')"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="del_galeri"><input type="hidden" name="id_foto" value="<?= e($g['id_foto']) ?>"><button class="btn ghost sm" type="submit" title="Hapus"><?= icon('trash','icon sm') ?></button></form>
-              <?php else: ?><span class="pill p-mute">Aset bawaan</span><?php endif; ?>
-            </div></td>
+            <td>
+              <?php if($isAset): ?>
+                <span class="pill p-mute">Aset bawaan</span>
+              <?php else: ?>
+                <details>
+                  <summary class="btn ghost sm" style="cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px"><?= icon('edit','icon sm') ?> Ubah</summary>
+                  <form method="post" enctype="multipart/form-data" style="margin-top:8px;display:grid;gap:6px;min-width:260px;padding:10px;border:1px solid var(--glass-border);border-radius:8px;background:var(--glass2)">
+                    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                    <input type="hidden" name="action" value="edit_galeri">
+                    <input type="hidden" name="id_foto" value="<?= e($g['id_foto']) ?>">
+                    <div class="fg" style="margin:0"><label>Ganti foto (opsional)</label><input type="file" name="berkas_foto" accept="image/jpeg,image/png,image/webp"></div>
+                    <div class="fg" style="margin:0"><label>Nama berkas / path</label><input name="nama_berkas" maxlength="255" value="<?= e($nb) ?>"></div>
+                    <div class="fg" style="margin:0"><label>Caption / keterangan</label><input name="caption" maxlength="255" value="<?= e($g['caption'] ?? '') ?>" placeholder="Keterangan foto"></div>
+                    <div class="row" style="gap:6px">
+                      <div class="fg" style="margin:0;min-width:70px;max-width:90px"><label>Urutan</label><input type="number" name="urutan" value="<?= (int)$g['urutan'] ?>"></div>
+                      <div class="fg" style="margin:0;min-width:100px"><label>Jenis</label><input name="jenis" maxlength="30" value="<?= e($g['jenis'] ?? '') ?>"></div>
+                    </div>
+                    <div class="fg" style="margin:0"><label>Kategori kamar</label><select name="id_kategori"><option value="">- (opsional) -</option><?php foreach($kategoriList as $kk): ?><option value="<?= e($kk['id_kategori']) ?>" <?= ($g['id_kategori']??'')===$kk['id_kategori']?'selected':'' ?>><?= e($kk['nama_kategori']) ?> (<?= e($kk['id_kategori']) ?>)</option><?php endforeach; ?></select></div>
+                    <button class="btn sm" type="submit"><?= icon('check','icon sm') ?> Simpan perubahan</button>
+                  </form>
+                </details>
+                <form method="post" onsubmit="return confirm('Hapus data galeri ini?')" style="margin-top:6px"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="del_galeri"><input type="hidden" name="id_foto" value="<?= e($g['id_foto']) ?>"><button class="btn ghost sm" type="submit" title="Hapus"><?= icon('trash','icon sm') ?> Hapus</button></form>
+              <?php endif; ?>
+            </td>
           </tr>
           <?php endforeach; ?>
         </tbody></table></div>
@@ -311,5 +429,7 @@ function icon($name, $class='icon') {
   </div>
 </div>
 <script src="<?= asset('js/dashboard.js') ?>"></script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../../includes/lenis.php'; ?>
 </body>
 </html>

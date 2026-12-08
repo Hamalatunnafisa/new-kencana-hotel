@@ -6,14 +6,14 @@ $super = is_super();
 $today = date('Y-m-d');
 $now = date('H:i');
 
-function rp($n){ return 'Rp'.number_format((float)$n,0,',','.'); }
-function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; }
-function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); }
-function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; }
-function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; }
-function payClass($st){ return ['Pending'=>'p-warn','Success'=>'p-ok','Failed'=>'p-bad','Expired'=>'p-mute'][$st] ?? 'p-mute'; }
-function dendaClass($st){ return ['Unpaid'=>'p-warn','Paid'=>'p-ok','Waived'=>'p-mute'][$st] ?? 'p-mute'; }
-function canClass($st){ return ['Requested'=>'p-warn','Approved'=>'p-ok','Rejected'=>'p-bad','Completed'=>'p-mute'][$st] ?? 'p-mute'; }
+if (!function_exists('rp')) { function rp($n){ return 'Rp'.number_format((float)$n,0,',','.'); } }
+if (!function_exists('initials')) { function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; } }
+if (!function_exists('shortName')) { function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); } }
+if (!function_exists('dmy')) { function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; } }
+if (!function_exists('dtm')) { function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; } }
+if (!function_exists('payClass')) { function payClass($st){ return ['Pending'=>'p-warn','Success'=>'p-ok','Failed'=>'p-bad','Expired'=>'p-mute'][$st] ?? 'p-mute'; } }
+if (!function_exists('dendaClass')) { function dendaClass($st){ return ['Unpaid'=>'p-warn','Paid'=>'p-ok','Waived'=>'p-mute'][$st] ?? 'p-mute'; } }
+if (!function_exists('canClass')) { function canClass($st){ return ['Requested'=>'p-warn','Approved'=>'p-ok','Rejected'=>'p-bad','Completed'=>'p-mute'][$st] ?? 'p-mute'; } }
 
 $preset = $_GET['preset'] ?? 'bulan';
 $dari = $_GET['dari'] ?? '';
@@ -161,25 +161,26 @@ function icon($name, $class='icon') {
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="overlay" id="overlay"></div>
 <div class="app">
   <aside class="side glass" id="sidebar">
     <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div class="logo-txt"><b>NEW KENCANA</b><small>HOTEL · ADMIN</small></div></div>
     <nav class="nav">
       <div class="nav-group">Operasional</div>
-      <a href="../index.php"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
-      <a href="../pemesanan/index.php"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
+      <a href="../"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
+      <a href="../pemesanan/"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
       <a href="../pemesanan/checkin.php"><span class="ic"><?= icon('key') ?></span><span class="label">Check-in / Check-out</span></a>
-      <a href="../kamar/index.php"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
+      <a href="../kamar/"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
       <div class="nav-group">Keuangan</div>
-      <a href="../pembayaran/index.php"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
-      <a href="../denda/index.php"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
-      <a href="../pembatalan/index.php"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
-      <a class="on" href="index.php"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
+      <a href="../pembayaran/"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
+      <a href="../denda/"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
+      <a href="../pembatalan/"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
+      <a class="on" href="./"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
       <div class="nav-group">Pengelolaan</div>
       <a href="../kamar/tipe.php"><span class="ic"><?= icon('money') ?></span><span class="label">Tarif &amp; Tipe Kamar</span></a>
       <a href="../pengaturan/konten.php"><span class="ic"><?= icon('globe') ?></span><span class="label">Konten Website</span></a>
-      <a href="../pengaturan/index.php"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a>
+      <a href="../pengaturan/"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a>
     </nav>
     <div class="side-foot"><span class="dot"></span><span class="label"><?= e(dmy($today)) ?> · <?= e($now) ?> WIB</span></div>
   </aside>
@@ -191,14 +192,14 @@ function icon($name, $class='icon') {
       <div class="spacer"></div>
       <span class="role-badge <?= e($roleKey) ?>"><?= icon('crown','icon sm') ?> <span class="role-text"><?= e($roleLabel) ?></span></span>
       <button class="ibtn" id="themeBtn" type="button" title="Ganti tema"></button>
-      <a class="prof" href="../profil/index.php" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
+      <a class="prof" href="../profil/" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
       <a class="ibtn" href="../logout.php" title="Keluar"><?= icon('logout') ?></a>
 </header>
 
     <section class="page">
       <div class="ph hero">
         <div><h1>Laporan Keuangan</h1><p>Ringkasan pendapatan, denda, dan pembatalan/refund. Periode: <b><?= e(dmy($dari)) ?></b> – <b><?= e(dmy($sampai)) ?></b>. Akses Super Admin.</p></div>
-        <div class="ph-act"><a class="btn ghost" href="cetak.php?<?= e(http_build_query(['preset'=>$preset,'dari'=>$dari,'sampai'=>$sampai,'metode'=>$metode])) ?>" target="_blank"><?= icon('print','icon sm') ?> Cetak / PDF</a><a class="btn" href="../index.php">Dashboard</a></div>
+        <div class="ph-act"><a class="btn ghost" href="cetak.php?<?= e(http_build_query(['preset'=>$preset,'dari'=>$dari,'sampai'=>$sampai,'metode'=>$metode])) ?>" target="_blank"><?= icon('print','icon sm') ?> Cetak / PDF</a><a class="btn" href="../">Dashboard</a></div>
       </div>
 
       <div class="card glass">
@@ -265,13 +266,13 @@ function icon($name, $class='icon') {
       </div>
 
       <div class="grid2 eq">
-        <div class="card glass"><div class="card-h"><div><h2>Denda (periode)</h2><div class="sub">Rincian denda pada periode terpilih</div></div><a class="btn ghost sm no-print" href="../denda/index.php">Kelola →</a></div>
+        <div class="card glass"><div class="card-h"><div><h2>Denda (periode)</h2><div class="sub">Rincian denda pada periode terpilih</div></div><a class="btn ghost sm no-print" href="../denda/">Kelola →</a></div>
           <div class="tw"><table><thead><tr><th>ID</th><th>Pesanan</th><th>Jenis</th><th>Nominal</th><th>Status</th></tr></thead><tbody>
             <?php if(!$dendaRows): ?><tr><td colspan="5" class="empty">Tidak ada denda.</td></tr><?php endif; foreach($dendaRows as $d): ?>
             <tr><td><b><?= e($d['id_denda']) ?></b><small><?= e(dmy($d['tgl_denda'])) ?></small></td><td><?= e($d['id_pemesanan']) ?><small><?= e($d['tamu']) ?></small></td><td><?= e($d['jenis_denda']) ?></td><td><?= e(rp($d['nominal_denda'])) ?></td><td><span class="pill <?= dendaClass($d['status_denda']) ?>"><?= e($d['status_denda']) ?></span></td></tr>
             <?php endforeach; ?>
           </tbody></table></div></div>
-        <div class="card glass"><div class="card-h"><div><h2>Pembatalan & Refund (periode)</h2><div class="sub">Rincian pembatalan & refund pada periode terpilih</div></div><a class="btn ghost sm no-print" href="../pembatalan/index.php">Kelola →</a></div>
+        <div class="card glass"><div class="card-h"><div><h2>Pembatalan & Refund (periode)</h2><div class="sub">Rincian pembatalan & refund pada periode terpilih</div></div><a class="btn ghost sm no-print" href="../pembatalan/">Kelola →</a></div>
           <div class="tw"><table><thead><tr><th>ID</th><th>Pesanan</th><th>Refund</th><th>Status</th></tr></thead><tbody>
             <?php if(!$canRows): ?><tr><td colspan="4" class="empty">Tidak ada pembatalan.</td></tr><?php endif; foreach($canRows as $c): ?>
             <tr><td><b><?= e($c['id_pembatalan']) ?></b><small><?= e(dmy($c['tgl_pengajuan'])) ?></small></td><td><?= e($c['id_pemesanan']) ?><small><?= e($c['tamu']) ?></small></td><td><?= $c['nominal_refund']!==null?e(rp($c['nominal_refund'])):'-' ?><small><?= $c['persen_refund']!==null?((int)$c['persen_refund'].'%'):'-' ?></small></td><td><span class="pill <?= canClass($c['status_pembatalan']) ?>"><?= e($c['status_pembatalan']) ?></span></td></tr>
@@ -283,5 +284,7 @@ function icon($name, $class='icon') {
   </div>
 </div>
 <script src="<?= asset('js/dashboard.js') ?>"></script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../../includes/lenis.php'; ?>
 </body>
 </html>

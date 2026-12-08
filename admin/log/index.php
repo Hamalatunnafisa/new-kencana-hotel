@@ -124,27 +124,28 @@ $lastTxt = !empty($sum['last_time']) ? dtm($sum['last_time']) : 'Belum ada';
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="overlay" id="overlay"></div>
 <div class="app">
   <aside class="side glass" id="sidebar">
     <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div class="logo-txt"><b>NEW KENCANA</b><small>HOTEL · ADMIN</small></div></div>
     <nav class="nav">
       <div class="nav-group">Operasional</div>
-      <a href="../index.php"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
-      <a href="../pemesanan/index.php"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
+      <a href="../"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
+      <a href="../pemesanan/"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
       <a href="../pemesanan/checkin.php"><span class="ic"><?= icon('key') ?></span><span class="label">Check-in / Check-out</span></a>
-      <a href="../kamar/index.php"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
-      <a href="../kritik/index.php"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
+      <a href="../kamar/"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
+      <a href="../kritik/"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
       <div class="nav-group">Keuangan</div>
-      <a href="../pembayaran/index.php"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
-      <a href="../denda/index.php"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
-      <a href="../pembatalan/index.php"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
-      <?php if($super): ?><a href="../laporan/index.php"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a><?php endif; ?>
+      <a href="../pembayaran/"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
+      <a href="../denda/"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
+      <a href="../pembatalan/"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
+      <?php if($super): ?><a href="../laporan/"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a><?php endif; ?>
       <div class="nav-group">Pengelolaan</div>
       <?php if($super): ?><a href="../kamar/tipe.php"><span class="ic"><?= icon('money') ?></span><span class="label">Tarif &amp; Tipe Kamar</span></a>
       <a href="../pengaturan/konten.php"><span class="ic"><?= icon('globe') ?></span><span class="label">Konten Website</span></a><?php endif; ?>
-      <a class="on" href="index.php"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
-      <?php if($super): ?><a href="../pengaturan/index.php"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
+      <a class="on" href="./"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
+      <?php if($super): ?><a href="../pengaturan/"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
     </nav>
     <div class="side-foot"><span class="dot"></span><span class="label"><?= e(dmy($today)) ?> · <?= e($now) ?> WIB</span></div>
   </aside>
@@ -156,7 +157,7 @@ $lastTxt = !empty($sum['last_time']) ? dtm($sum['last_time']) : 'Belum ada';
       <div class="spacer"></div>
       <span class="role-badge <?= e($roleKey) ?>"><?= icon($super?'crown':'shield','icon sm') ?> <span class="role-text"><?= e($roleLabel) ?></span></span>
       <button class="ibtn" id="themeBtn" type="button" title="Ganti tema"></button>
-      <a class="prof" href="../profil/index.php" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
+      <a class="prof" href="../profil/" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
       <a class="ibtn" href="../logout.php" title="Keluar"><?= icon('logout') ?></a>
     </header>
 
@@ -188,7 +189,7 @@ $lastTxt = !empty($sum['last_time']) ? dtm($sum['last_time']) : 'Belum ada';
           <div class="fg"><label>Dari tanggal</label><input type="date" name="tgl1" value="<?= e($tgl1) ?>"></div>
           <div class="fg"><label>Sampai tanggal</label><input type="date" name="tgl2" value="<?= e($tgl2) ?>"></div>
           <div class="fg"><label>&nbsp;</label><button class="btn" type="submit"><?= icon('filter','icon sm') ?> Terapkan</button></div>
-          <div class="fg"><label>&nbsp;</label><a class="btn ghost" href="index.php">Reset</a></div>
+          <div class="fg"><label>&nbsp;</label><a class="btn ghost" href="./">Reset</a></div>
         </form>
         <div class="notice" style="margin-top:12px"><?= icon('info','icon sm') ?> <span>Data ditampilkan apa adanya dari basis data (admin, aksi, tabel, ID data, keterangan, waktu). Fitur audit forensik di luar skema (payload/terminal/IP, hash-chain, ekspor bertanda tangan, stream realtime khusus) tidak ditampilkan karena tidak tersedia pada tabel log.</span></div>
       </div>
@@ -236,5 +237,7 @@ $lastTxt = !empty($sum['last_time']) ? dtm($sum['last_time']) : 'Belum ada';
   </div>
 </div>
 <script src="<?= asset('js/dashboard.js') ?>"></script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../../includes/lenis.php'; ?>
 </body>
 </html>

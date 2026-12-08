@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/app.php';
 
-if (admin_user()) { header('Location: index.php'); exit; }
+if (admin_user()) { header('Location: ./'); exit; }
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       unset($_SESSION['try'], $_SESSION['lock']);
       $pdo->prepare('UPDATE tb_admin SET last_login = ? WHERE id_admin = ?')
           ->execute([date('Y-m-d H:i:s'), $a['id_admin']]);
-      header('Location: index.php');
+      header('Location: ./');
       exit;
     }
 
@@ -51,11 +51,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="stylesheet" href="<?= asset('css/login.css') ?>">
 </head>
 <body class="auth-page">
+<?php include __DIR__ . '/../includes/page-loader.php'; ?>
 <button class="theme" data-theme-toggle type="button" aria-label="Ganti tema">☀</button>
 
 <main class="card">
   <section class="hero">
-    <div class="logo"><div class="mark">NK</div><div><b>NEW KENCANA</b><small>HOTEL</small></div></div>
+    <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div><b>NEW KENCANA</b><small>HOTEL</small></div></div>
     <div>
       <h2>Kelola hotel<br>dengan <b>lebih tenang</b>.</h2>
       <p>Satu tempat untuk reservasi, kamar, pembayaran, dan laporan harian New Kencana Hotel Purbalingga.</p>
@@ -92,5 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </section>
 </main>
 <script src="<?= asset('js/admin.js') ?>"></script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../includes/lenis.php'; ?>
 </body>
 </html>

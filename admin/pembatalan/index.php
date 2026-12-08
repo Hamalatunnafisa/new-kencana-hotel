@@ -1,4 +1,4 @@
-<?php
+ <?php
 require_once __DIR__ . '/../../config/app.php';
 admin_login_required();
 $adm = admin_user();
@@ -26,12 +26,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bank = trim($_POST['nama_bank'] ?? '');
         $rek = trim($_POST['no_rekening'] ?? '');
         $an = trim($_POST['atas_nama'] ?? '');
-        if ($id_p==='') { $err='Pemesanan wajib dipilih.'; }
+        if ($id_p === '') { $err = 'Pemesanan wajib dipilih.'; }
         else {
-          $id = gen_id($pdo,'tb_pembatalan','id_pembatalan','BTL-',3);
-          $pdo->prepare("INSERT INTO tb_pembatalan (id_pembatalan,id_pemesanan,id_admin,tgl_pengajuan,alasan,status_pembatalan,nama_bank,no_rekening,atas_nama) VALUES (?,?,?,?,?,'Requested',?,?,?)")
-              ->execute([$id,$id_p,$adm['id'],$tgl,$alasan!==''?$alasan:null,$bank!==''?$bank:null,$rek!==''?$rek:null,$an!==''?$an:null]);
-          $msg = "Pengajuan pembatalan $id berhasil dicatat (Requested).";
+          $stP = $pdo->prepare("SELECT id_pemesanan, status_pesanan FROM tb_pemesanan WHERE id_pemesanan=? LIMIT 1");
+          $stP->execute([$id_p]);
+          $pes = $stP->fetch();
+          if (!$pes) {
+            $err = 'Pemesanan tidak ditemukan.';
+          } elseif (in_array($pes['status_pesanan'], ['Checked-in', 'Completed', 'Cancelled'], true)) {
+            $err = 'Pembatalan/refund tidak dapat diajukan untuk pesanan dengan status ' . $pes['status_pesanan'] . '.';
+          } else {
+            $id = gen_id($pdo, 'tb_pembatalan', 'id_pembatalan', 'BTL-', 3);
+            $pdo->prepare("INSERT INTO tb_pembatalan (id_pembatalan,id_pemesanan,id_admin,tgl_pengajuan,alasan,status_pembatalan,nama_bank,no_rekening,atas_nama) VALUES (?,?,?,?,?,'Requested',?,?,?)")
+                ->execute([$id, $id_p, $adm['id'], $tgl, $alasan !== '' ? $alasan : null, $bank !== '' ? $bank : null, $rek !== '' ? $rek : null, $an !== '' ? $an : null]);
+            $msg = "Pengajuan pembatalan $id berhasil dicatat (Requested).";
+          }
         }
       } elseif ($act === 'update') {
         $id = $_POST['id_pembatalan'] ?? '';
@@ -47,9 +56,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $an = trim($_POST['atas_nama'] ?? '');
           $tglProses = null;
           if (in_array($status,['Approved','Rejected','Completed'],true)) $tglProses = date('Y-m-d H:i:s');
-          $pdo->prepare("UPDATE tb_pembatalan SET id_admin=?, status_pembatalan=?, persen_refund=?, nominal_refund=?, nama_bank=?, no_rekening=?, atas_nama=?, tgl_proses=? WHERE id_pembatalan=?")
-              ->execute([$adm['id'],$status,$persen,$nom,$bank!==''?$bank:null,$rek!==''?$rek:null,$an!==''?$an:null,$tglProses,$id]);
-          $msg = "Data pembatalan $id diperbarui.";
+
+          $pdo->beginTransaction();
+          $stB = $pdo->prepare("SELECT b.id_pembatalan, b.id_pemesanan, p.status_pesanan FROM tb_pembatalan b JOIN tb_pemesanan p ON p.id_pemesanan=b.id_pemesanan WHERE b.id_pembatalan=? LIMIT 1 FOR UPDATE");
+          $stB->execute([$id]);
+          $btl = $stB->fetch();
+          if (!$btl) { $pdo->rollBack(); $err='Data pembatalan tidak ditemukan.'; }
+          else {
+            $idPesanan = $btl['id_pemesanan'];
+            $stPesanan = $btl['status_pesanan'];
+
+            if (in_array($status, ['Approved', 'Completed'], true) && in_array($stPesanan, ['Checked-in', 'Completed'], true)) {
+              $pdo->rollBack();
+              $err = 'Refund tidak dapat disetujui karena pesanan sudah ' . strtolower($stPesanan === 'Checked-in' ? 'check-in' : 'selesai') . '. Batalkan/selesaikan proses menginap terlebih dahulu sesuai kebijakan.';
+            } else {
+              $stPay = $pdo->prepare("SELECT COALESCE(SUM(jumlah),0) FROM tb_pembayaran WHERE id_pemesanan=? AND status_bayar='Success'");
+              $stPay->execute([$idPesanan]);
+              $totalDibayar = (int)$stPay->fetchColumn();
+              if ($nom !== null && $nom < 0) {
+                $pdo->rollBack();
+                $err = 'Nominal refund tidak valid.';
+              } elseif ($nom !== null && $nom > $totalDibayar) {
+                $pdo->rollBack();
+                $err = 'Nominal refund melebihi total pembayaran sukses (Rp ' . number_format($totalDibayar, 0, ',', '.') . ').';
+              } else {
+                $pdo->prepare("UPDATE tb_pembatalan SET id_admin=?, status_pembatalan=?, persen_refund=?, nominal_refund=?, nama_bank=?, no_rekening=?, atas_nama=?, tgl_proses=? WHERE id_pembatalan=?")
+                    ->execute([$adm['id'], $status, $persen, $nom, $bank !== '' ? $bank : null, $rek !== '' ? $rek : null, $an !== '' ? $an : null, $tglProses, $id]);
+
+                $sinkron = '';
+                if (in_array($status, ['Approved', 'Completed'], true)) {
+                  if (in_array($stPesanan, ['Pending', 'Confirmed'], true)) {
+                    $pdo->prepare("UPDATE tb_pemesanan SET status_pesanan='Cancelled' WHERE id_pemesanan=? AND status_pesanan IN ('Pending','Confirmed')")
+                        ->execute([$idPesanan]);
+                    $km = $pdo->prepare("SELECT DISTINCT id_kamar FROM tb_detail_pemesanan WHERE id_pemesanan=? AND id_kamar IS NOT NULL");
+                    $km->execute([$idPesanan]);
+                    foreach ($km->fetchAll() as $k) {
+                      $idKamar = $k['id_kamar'];
+                      $cek = $pdo->prepare("SELECT COUNT(*) FROM tb_detail_pemesanan d JOIN tb_pemesanan p ON p.id_pemesanan=d.id_pemesanan WHERE d.id_kamar=? AND p.id_pemesanan<>? AND p.status_pesanan IN ('Pending','Confirmed','Checked-in')");
+                      $cek->execute([$idKamar, $idPesanan]);
+                      if ((int)$cek->fetchColumn() === 0) {
+                        $pdo->prepare("UPDATE tb_kamar SET status_kamar='Available' WHERE id_kamar=? AND status_kamar<>'Maintenance'")->execute([$idKamar]);
+                      }
+                    }
+                    $sinkron = ' Status pesanan disinkronkan ke Cancelled dan kamar terkait dilepas.';
+                  } elseif ($stPesanan === 'Cancelled') {
+                    $sinkron = ' Status pesanan sudah Cancelled.';
+                  }
+                } elseif ($status === 'Rejected') {
+                  $sinkron = ' Status pesanan tidak diubah karena pembatalan ditolak.';
+                } elseif ($status === 'Requested') {
+                  $sinkron = ' Status pembatalan dikembalikan ke Requested.';
+                }
+
+                $pdo->commit();
+                $msg = "Data pembatalan $id diperbarui." . $sinkron;
+              }
+            }
+          }
         }
       } elseif ($act === 'delete') {
         if (!$super) { $err='Hanya Super Admin yang dapat menghapus data pembatalan.'; }
@@ -59,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $msg = "Data pembatalan $id dihapus.";
         }
       }
-    } catch(Throwable $e){ $err='Gagal memproses data. Pastikan pemesanan valid, belum pernah diajukan pembatalan, dan ID unik.'; }
+    } catch(Throwable $e){ if($pdo->inTransaction()) $pdo->rollBack(); $err='Gagal memproses data. Pastikan pemesanan valid, belum pernah diajukan pembatalan, dan ID unik.'; }
   }
 }
 
@@ -104,17 +167,18 @@ $pesananOpt = $pdo->query("SELECT p.id_pemesanan, t.nama AS tamu, p.status_pesan
   JOIN tb_tamu t ON t.id_tamu=p.id_tamu
   LEFT JOIN v_total_pemesanan v ON v.id_pemesanan=p.id_pemesanan
   WHERE p.id_pemesanan NOT IN (SELECT id_pemesanan FROM tb_pembatalan)
+    AND p.status_pesanan IN ('Pending','Confirmed')
   ORDER BY p.tgl_pesan DESC, p.id_pemesanan DESC LIMIT 200")->fetchAll();
 
 $payPending = (int)$pdo->query("SELECT COUNT(*) c FROM tb_pembayaran WHERE status_bayar='Pending'")->fetch()['c'];
 $refundReq = (int)$pdo->query("SELECT COUNT(*) c FROM tb_pembatalan WHERE status_pembatalan='Requested'")->fetch()['c'];
 
-function rp($n){ if($n===null||$n==='') return '-'; return 'Rp'.number_format((float)$n,0,',','.'); }
-function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; }
-function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); }
-function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; }
-function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; }
-function stPill($st){ return ['Requested'=>'p-warn','Approved'=>'p-info','Rejected'=>'p-bad','Completed'=>'p-ok'][$st] ?? 'p-mute'; }
+if (!function_exists('rp')) { function rp($n){ if($n===null||$n==='') return '-'; return 'Rp'.number_format((float)$n,0,',','.'); } }
+if (!function_exists('initials')) { function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; } }
+if (!function_exists('shortName')) { function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); } }
+if (!function_exists('dmy')) { function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; } }
+if (!function_exists('dtm')) { function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; } }
+if (!function_exists('stPill')) { function stPill($st){ return ['Requested'=>'p-warn','Approved'=>'p-info','Rejected'=>'p-bad','Completed'=>'p-ok'][$st] ?? 'p-mute'; } }
 $ini = initials($adm['nama']); $nmShort = shortName($adm['nama']);
 $roleLabel = $adm['peran']; $roleKey = $super ? 'super' : 'staff';
 
@@ -176,27 +240,28 @@ function icon($name, $class='icon') {
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="overlay" id="overlay"></div>
 <div class="app">
   <aside class="side glass" id="sidebar">
     <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div class="logo-txt"><b>NEW KENCANA</b><small>HOTEL · ADMIN</small></div></div>
     <nav class="nav">
       <div class="nav-group">Operasional</div>
-      <a href="../index.php"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
-      <a href="../pemesanan/index.php"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
+      <a href="../"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
+      <a href="../pemesanan/"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
       <a href="../pemesanan/checkin.php"><span class="ic"><?= icon('key') ?></span><span class="label">Check-in / Check-out</span></a>
-      <a href="../kamar/index.php"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
-      <a href="../kritik/index.php"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
-            <a href="../log/index.php"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
+      <a href="../kamar/"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
+      <a href="../kritik/"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
+            <a href="../log/"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
       <div class="nav-group">Keuangan</div>
-      <a href="../pembayaran/index.php"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
-      <a href="../denda/index.php"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
-      <a class="on" href="index.php"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
-      <?php if($super): ?><a href="../laporan/index.php"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
+      <a href="../pembayaran/"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
+      <a href="../denda/"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
+      <a class="on" href="./"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
+      <?php if($super): ?><a href="../laporan/"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
       <div class="nav-group">Pengelolaan</div>
       <a href="../kamar/tipe.php"><span class="ic"><?= icon('money') ?></span><span class="label">Tarif &amp; Tipe Kamar</span></a>
       <a href="../pengaturan/konten.php"><span class="ic"><?= icon('globe') ?></span><span class="label">Konten Website</span></a>
-      <a href="../pengaturan/index.php"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
+      <a href="../pengaturan/"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
     </nav>
     <div class="side-foot"><span class="dot"></span><span class="label"><?= e(dmy($today)) ?> · <?= e($now) ?> WIB</span></div>
   </aside>
@@ -208,14 +273,14 @@ function icon($name, $class='icon') {
       <div class="spacer"></div>
       <span class="role-badge <?= e($roleKey) ?>"><?= icon($super?'crown':'shield','icon sm') ?> <span class="role-text"><?= e($roleLabel) ?></span></span>
       <button class="ibtn" id="themeBtn" type="button" title="Ganti tema"></button>
-      <a class="prof" href="../profil/index.php" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
+      <a class="prof" href="../profil/" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
       <a class="ibtn" href="../logout.php" title="Keluar"><?= icon('logout') ?></a>
 </header>
 
     <section class="page">
       <div class="ph hero">
         <div><h1>Pembatalan &amp; Refund</h1><p>Pengelolaan pengajuan pembatalan dan pengembalian dana. Status: Requested, Approved, Rejected, Completed.<?= $super?'':' Persetujuan/penolakan/penyelesaian refund khusus Super Admin.' ?></p></div>
-        <div class="ph-act"><a class="btn ghost" href="../index.php">Dashboard</a></div>
+        <div class="ph-act"><a class="btn ghost" href="../">Dashboard</a></div>
       </div>
 
       <?php if($msg): ?><div class="notice ok glass"><?= icon('check','icon sm') ?> <?= e($msg) ?></div><?php endif; ?>
@@ -242,9 +307,23 @@ function icon($name, $class='icon') {
           </div>
           <div class="fg"><label>Alasan</label><textarea name="alasan" placeholder="Alasan pembatalan…"></textarea></div>
           <div class="row">
-            <div class="fg"><label>Nama bank (tujuan refund)</label><input name="nama_bank" maxlength="50" placeholder="mis. BCA / Mandiri"></div>
-            <div class="fg"><label>No. rekening</label><input name="no_rekening" maxlength="30" placeholder="Nomor rekening"></div>
-            <div class="fg"><label>Atas nama</label><input name="atas_nama" maxlength="100" placeholder="Nama pemilik rekening"></div>
+            <div class="fg"><label>Bank / E-Money (tujuan refund)</label>
+              <select name="nama_bank">
+                <option value="">- Pilih -</option>
+                <optgroup label="Bank">
+                  <option value="BCA">BCA</option>
+                  <option value="BSI">BSI</option>
+                  <option value="BRI">BRI</option>
+                </optgroup>
+                <optgroup label="E-Money">
+                  <option value="DANA">DANA</option>
+                  <option value="ShopeePay">ShopeePay</option>
+                  <option value="OVO">OVO</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="fg"><label>No. rekening / No. akun</label><input name="no_rekening" maxlength="30" placeholder="Nomor rekening atau akun e-money"></div>
+            <div class="fg"><label>Atas nama</label><input name="atas_nama" maxlength="100" placeholder="Nama pemilik rekening/akun"></div>
           </div>
           <button class="btn" type="submit"><?= icon('plus','icon sm') ?> Simpan pengajuan</button>
         </form>
@@ -281,16 +360,32 @@ function icon($name, $class='icon') {
                     <div class="row">
                       <div class="fg"><label>Status</label><select name="status_pembatalan">
                         <option value="Requested" <?= $r['status_pembatalan']==='Requested'?'selected':'' ?>>Requested</option>
-                        <option value="Approved" <?= $r['status_pembatalan']==='Approved'?'selected':'' ?> <?= !$super?'disabled':'' ?>>Approved</option>
-                        <option value="Completed" <?= $r['status_pembatalan']==='Completed'?'selected':'' ?> <?= !$super?'disabled':'' ?>>Completed</option>
+                        <option value="Approved" <?= $r['status_pembatalan']==='Approved'?'selected':'' ?> <?= (!$super || in_array($r['status_pesanan'],['Checked-in','Completed'],true))?'disabled':'' ?>>Approved<?= in_array($r['status_pesanan'],['Checked-in','Completed'],true)?' (tidak untuk Checked-in/Completed)':'' ?></option>
+                        <option value="Completed" <?= $r['status_pembatalan']==='Completed'?'selected':'' ?> <?= (!$super || in_array($r['status_pesanan'],['Checked-in','Completed'],true))?'disabled':'' ?>>Completed<?= in_array($r['status_pesanan'],['Checked-in','Completed'],true)?' (tidak untuk Checked-in/Completed)':'' ?></option>
                         <option value="Rejected" <?= $r['status_pembatalan']==='Rejected'?'selected':'' ?> <?= !$super?'disabled':'' ?>>Rejected</option>
                       </select></div>
                       <div class="fg"><label>Persen refund (%)</label><input type="number" name="persen_refund" min="0" max="100" value="<?= e($r['persen_refund']) ?>"></div>
                       <div class="fg"><label>Nominal refund (Rp)</label><input type="number" name="nominal_refund" min="0" step="1" value="<?= e($r['nominal_refund']) ?>"></div>
                     </div>
                     <div class="row">
-                      <div class="fg"><label>Bank</label><input name="nama_bank" maxlength="50" value="<?= e($r['nama_bank']) ?>"></div>
-                      <div class="fg"><label>No. rekening</label><input name="no_rekening" maxlength="30" value="<?= e($r['no_rekening']) ?>"></div>
+                      <div class="fg"><label>Bank / E-Money</label>
+                        <?php $rb = trim((string)($r['nama_bank'] ?? '')); $rstd = ['BCA','BSI','BRI','DANA','ShopeePay','OVO']; ?>
+                        <select name="nama_bank">
+                          <option value="">-</option>
+                          <?php if($rb !== '' && !in_array($rb,$rstd,true)): ?><option value="<?= e($rb) ?>" selected><?= e($rb) ?> (tersimpan)</option><?php endif; ?>
+                          <optgroup label="Bank">
+                            <option value="BCA" <?= $rb==='BCA'?'selected':'' ?>>BCA</option>
+                            <option value="BSI" <?= $rb==='BSI'?'selected':'' ?>>BSI</option>
+                            <option value="BRI" <?= $rb==='BRI'?'selected':'' ?>>BRI</option>
+                          </optgroup>
+                          <optgroup label="E-Money">
+                            <option value="DANA" <?= $rb==='DANA'?'selected':'' ?>>DANA</option>
+                            <option value="ShopeePay" <?= $rb==='ShopeePay'?'selected':'' ?>>ShopeePay</option>
+                            <option value="OVO" <?= $rb==='OVO'?'selected':'' ?>>OVO</option>
+                          </optgroup>
+                        </select>
+                      </div>
+                      <div class="fg"><label>No. rekening / akun</label><input name="no_rekening" maxlength="30" value="<?= e($r['no_rekening']) ?>"></div>
                       <div class="fg"><label>Atas nama</label><input name="atas_nama" maxlength="100" value="<?= e($r['atas_nama']) ?>"></div>
                     </div>
                     <div class="actions" style="margin-top:8px">
@@ -310,5 +405,7 @@ function icon($name, $class='icon') {
   </div>
 </div>
 <script src="<?= asset('js/dashboard.js') ?>"></script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../../includes/lenis.php'; ?>
 </body>
 </html>

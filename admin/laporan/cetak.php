@@ -112,6 +112,7 @@ th{background:var(--head);font-size:10.5px;text-transform:uppercase;letter-spaci
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="toolbar">
   <div><strong>Laporan Keuangan (Cetak/PDF)</strong> <span class="badge"><?= e(dmy($dari)) ?> – <?= e(dmy($sampai)) ?><?= $metode!=='all'?' · '.$metode:'' ?></span></div>
   <div style="display:flex;gap:8px"><button class="btn primary" onclick="window.print()">Cetak / Simpan PDF</button><a class="btn" href="index.php?<?= e(http_build_query(['preset'=>$preset,'dari'=>$dari,'sampai'=>$sampai,'metode'=>$metode])) ?>">Kembali</a></div>
@@ -200,5 +201,6 @@ th{background:var(--head);font-size:10.5px;text-transform:uppercase;letter-spaci
   </div>
 </div>
 <script>window.addEventListener('load', function(){ /* auto print optional: uncomment -> */ /* window.print(); */ });</script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
 </body>
 </html>

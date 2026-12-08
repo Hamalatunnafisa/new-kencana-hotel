@@ -1,18 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/app.php';
 
-function h($v){ return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function cfg($key, $default=''){
-  global $pdo; static $c = null;
-  if ($c === null) { $c=[]; foreach($pdo->query("SELECT nama_pengaturan,nilai FROM tb_pengaturan") as $r){ $c[$r['nama_pengaturan']]=$r['nilai']; } }
-  return array_key_exists($key,$c) && $c[$key]!==null && $c[$key]!=='' ? $c[$key] : $default;
-}
-function konten($kunci, $default=''){
-  global $pdo; static $k=null;
-  if($k===null){ $k=[]; try{ foreach($pdo->query("SELECT kunci_konten,isi FROM tb_konten") as $r){ $k[$r['kunci_konten']]=$r['isi']; } }catch(Throwable $e){} }
-  return array_key_exists($kunci,$k) && $k[$kunci]!==null && $k[$kunci]!=='' ? $k[$kunci] : $default;
-}
-
 $cats = $pdo->query("SELECT k.*, (SELECT MIN(t.harga) FROM tb_tipe_kamar t WHERE t.id_kategori=k.id_kategori) AS harga_min FROM tb_kategori_kamar k WHERE k.id_kategori <> 'STD' AND k.nama_kategori NOT LIKE '%Standard%' ORDER BY harga_min ASC, k.nama_kategori ASC")->fetchAll();
 $namaHotel = konten('nama_hotel', defined('APP_NAME')?APP_NAME:'New Kencana Hotel');
 $alamat = konten('alamat', 'Jl. Pujowiyoto No.1, Purbalingga Wetan, Purbalingga, Jawa Tengah');
@@ -42,53 +30,38 @@ $mapEmbed = 'https://www.google.com/maps?q=New+Kencana+Hotel+Purbalingga,+Jl.+Pu
 <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},colors:{brandNavy:'#0b1b45',brandDark:'#050d26',brandAccent:'#7fa6ff'},borderRadius:{'custom':'2px'}}}}</script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},colors:{brandNavy:'#0b1b45',brandDark:'#050d26',brandAccent:'#7fa6ff'},borderRadius:{'custom':'10px'}}}}</script>
 <style>
 :root{--glass-bg:rgba(9,18,43,.15);--glass-border:rgba(255,255,255,.30);--glass-shadow:0 10px 40px rgba(0,0,0,.28);--glass-inset:inset 0 1px 0 rgba(255,255,255,.20)}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font-family:"Inter",sans-serif;background-color:#050d26;color:#fff;overflow-x:hidden;margin:0;padding:0;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease}
-body.light{background-color:#eef3ff;color:#0b1b45}
-.hotel-backdrop{position:fixed;inset:0;z-index:-10;background:linear-gradient(160deg,#050d26,#0b1b45 55%,#050d26)}
-body.light .hotel-backdrop{background:linear-gradient(160deg,#e8eeff,#d6e2ff 55%,#f5f8ff)}
-.glass-panel,.mega-glass-panel{background:rgba(9,18,43,.15)!important;background-color:rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 40px rgba(0,0,0,.28)!important;border-radius:2px!important}
-body.light .glass-panel,body.light .mega-glass-panel{background:rgba(255,255,255,.55)!important;background-color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 10px 30px rgba(29,58,133,.12),inset 0 1px 0 rgba(255,255,255,.9)!important;color:#0b1b45}
-.btn-solid-white{background:rgba(255,255,255,.96);color:#0b1b45;font-weight:600;border-radius:2px;transition:all .2s ease}
-body.light .btn-solid-white{background:#0b1b45;color:#fff}
+.hotel-backdrop{position:fixed;inset:0;z-index:-10;background:linear-gradient(rgba(5,13,38,.50),rgba(11,27,69,.62)), url('<?= h(BASE_URL.'/assets/img/bg-hero.jpg') ?>') center/cover no-repeat;transform:translateZ(0)}
+.glass-panel,.mega-glass-panel{background:rgba(9,18,43,.15)!important;background-color:rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 40px rgba(0,0,0,.28)!important;border-radius:10px!important}
+.btn-solid-white{background:rgba(255,255,255,.96);color:#0b1b45;font-weight:600;border-radius:8px;transition:all .2s ease}
 .btn-solid-white:hover{background:#fff;box-shadow:0 0 20px rgba(255,255,255,.45);transform:translateY(-1px)}
-body.light .btn-solid-white:hover{background:#1d3a85;color:#fff}
-.btn-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.30);color:#fff;border-radius:2px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.20);transition:all .2s ease}
-body.light .btn-glass{background:rgba(11,27,69,.08);border-color:rgba(11,27,69,.18);color:#0b1b45}
+.btn-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.30);color:#fff;border-radius:8px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.20);transition:all .2s ease}
 .btn-glass:hover{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.55);transform:translateY(-1px)}
 .text-crisp{text-shadow:0 1px 3px rgba(0,0,0,.60)}
-body.light .text-crisp{text-shadow:none}
-body.light .text-white,body.light .text-white\/90,body.light .text-white\/80,body.light .text-white\/70{color:#0b1b45!important}
-body.light .text-[#7fa6ff]{color:#1d3a85!important}
-body.light .border-white\/30,body.light .border-white\/20,body.light .border-white\/15,body.light .border-white\/10{border-color:rgba(11,27,69,.15)!important}
 .site-header-wrap{position:sticky;top:0;z-index:60;padding-top:12px}
 .photo-empty{background:linear-gradient(135deg,rgba(127,166,255,.18),rgba(11,27,69,.25));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7);font-size:12px;letter-spacing:.04em}
-body.light .photo-empty{background:linear-gradient(135deg,rgba(29,58,133,.10),rgba(29,58,133,.04));color:rgba(11,27,69,.55)}
 *{scrollbar-width:thin;scrollbar-color:rgba(127,166,255,.25) transparent}
 *::-webkit-scrollbar{width:3px;height:3px}
 *::-webkit-scrollbar-thumb{background:rgba(127,166,255,.25);border-radius:99px}
-body.light *::-webkit-scrollbar-thumb{background:rgba(11,27,69,.22)}
 .social-link{width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);color:#fff;transition:.2s}
 .social-link:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
-body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69,.15);color:#0b1b45}
 .c-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(127,166,255,.22),rgba(127,166,255,.08));border:1px solid rgba(127,166,255,.35);color:#cfe0ff;flex:0 0 44px}
-body.light .c-icon{background:linear-gradient(135deg,rgba(29,58,133,.14),rgba(29,58,133,.05));border-color:rgba(29,58,133,.22);color:#1d3a85}
-.map-wrap{border-radius:2px;overflow:hidden;border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.25)}
-body.light .map-wrap{border-color:rgba(11,27,69,.15)}
+.map-wrap{border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .map-wrap iframe{width:100%;height:100%;min-height:360px;border:0;display:block}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body class="min-h-screen text-white antialiased selection:bg-[#7fa6ff] selection:text-[#0b1b45]">
-<script>try{var t=localStorage.getItem('nk_site_theme')||'dark'; if(t==='light') document.body.classList.add('light');}catch(e){}</script>
+<?php include __DIR__ . '/../includes/page-loader.php'; ?>
 <div aria-hidden="true" class="hotel-backdrop"></div>
 
 <div class="site-header-wrap w-full max-w-[1120px] mx-auto px-4 pb-2 z-50">
   <header class="glass-panel w-full px-4 md:px-6 py-3 flex items-center justify-between relative">
-    <button aria-controls="open-mega-menu" aria-expanded="false" class="flex items-center gap-2.5 text-white py-1 px-1.5 rounded-[2px] focus:outline-none z-10" id="menu-toggle-btn" type="button">
+    <button aria-controls="open-mega-menu" aria-expanded="false" class="flex items-center gap-2.5 text-white py-1 px-1.5 rounded-lg focus:outline-none z-10" id="menu-toggle-btn" type="button">
       <svg class="w-5 h-5 text-white" fill="none" id="menu-icon" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       <span class="text-sm font-medium tracking-wide text-crisp" id="menu-btn-text">Menu</span>
     </button>
@@ -97,9 +70,6 @@ body.light .map-wrap{border-color:rgba(11,27,69,.15)}
       <span class="text-[10px] md:text-[11px] font-semibold tracking-[7px] text-[#7fa6ff] mt-0.5">HOTEL</span>
     </div>
     <div class="flex items-center gap-2 z-10">
-      <button id="themeToggleSite" type="button" class="btn-glass w-9 h-9 md:w-10 md:h-10 flex items-center justify-center" title="Mode siang/malam" aria-label="Ganti tema">
-        <svg id="themeIconSite" class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
-      </button>
       <a class="btn-solid-white px-5 md:px-6 py-2 text-sm tracking-wide shadow-md flex items-center justify-center font-semibold" href="<?= h(BASE_URL.'/pages/kamar.php') ?>">Pesan</a>
     </div>
   </header>
@@ -130,7 +100,7 @@ body.light .map-wrap{border-color:rgba(11,27,69,.15)}
           <?php if($email): ?><p class="text-sm text-crisp"><a class="hover:underline" href="mailto:<?= h($email) ?>"><?= h($email) ?></a></p><?php endif; ?>
         </div>
       </div>
-      <div class="relative overflow-hidden rounded-[2px] border border-white/30 shadow-md h-[180px] lg:h-[190px] w-full photo-empty"><span>Foto dari admin</span></div>
+      <div class="relative overflow-hidden rounded-lg border border-white/30 shadow-md h-[180px] lg:h-[190px] w-full photo-empty"><span>Foto dari admin</span></div>
     </div>
   </div>
 </div>
@@ -197,13 +167,20 @@ body.light .map-wrap{border-color:rgba(11,27,69,.15)}
   </div>
 </section>
 
+<section class="w-full max-w-[1120px] mx-auto px-4 mb-6 -mt-2">
+  <div class="flex flex-col items-center justify-center gap-3 text-center">
+    <span class="text-xs md:text-sm uppercase font-semibold tracking-[4px] text-[#7fa6ff]">Mitra Resmi</span>
+    <img src="<?= h(BASE_URL.'/assets/img/traveloka.png') ?>" alt="Traveloka" class="h-14 md:h-20 lg:h-24 w-auto object-contain bg-white/95 rounded px-4 py-2.5 shadow-md" loading="lazy">
+  </div>
+</section>
+
 <footer class="w-full max-w-[1120px] mx-auto px-4 pb-12">
   <div class="glass-panel p-8 md:p-12">
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10 pb-8 border-b border-white/15">
       <div class="space-y-4">
         <div class="select-none"><span class="text-base font-bold tracking-[3px] text-white text-crisp">NEW KENCANA</span><span class="block text-[10px] font-semibold tracking-[6px] text-[#7fa6ff]">HOTEL</span></div>
         <p class="text-xs text-white/90 leading-relaxed text-crisp"><?= h($alamat) ?></p>
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-[2px] bg-white/10 border border-white/20 text-xs text-[#7fa6ff] font-medium"><span class="w-2 h-2 rounded-full bg-[#7fa6ff]"></span><span>Layanan Resepsionis & Check-In 24 Jam</span></div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 text-xs text-[#7fa6ff] font-medium"><span class="w-2 h-2 rounded-full bg-[#7fa6ff]"></span><span>Layanan Resepsionis & Check-In 24 Jam</span></div>
         <div class="flex items-center gap-3 pt-1">
           <a class="social-link" href="<?= h($igUrl) ?>" target="_blank" rel="noopener" aria-label="Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5A5.5 5.5 0 1 1 6.5 13 5.5 5.5 0 0 1 12 7.5zm0 2A3.5 3.5 0 1 0 15.5 13 3.5 3.5 0 0 0 12 9.5zM18 6.2a1 1 0 1 1-1 1 1 1 0 0 1 1-1z"/></svg></a>
           <a class="social-link" href="<?= h($tiktokUrl) ?>" target="_blank" rel="noopener" aria-label="TikTok"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M14 3h2.2a5.7 5.7 0 0 0 3.8 3.6V9a8 8 0 0 1-4-1.2v6.7a5.5 5.5 0 1 1-5.5-5.5c.3 0 .7 0 1 .1v2.5a3 3 0 1 0 2 2.8V3h.5z"/></svg></a>
@@ -218,24 +195,16 @@ body.light .map-wrap{border-color:rgba(11,27,69,.15)}
       <p class="text-crisp">&copy; <?= date('Y') ?> <?= h($namaHotel) ?>. Hak Cipta Dilindungi.</p>
       <div class="flex items-center gap-4 text-[11px] text-white/75 text-crisp"><a class="hover:text-white hover:underline" href="<?= h(BASE_URL.'/pages/syarat-ketentuan.php') ?>">Kebijakan</a><span>&bull;</span><a class="hover:text-white hover:underline" href="<?= h(BASE_URL.'/pages/syarat-ketentuan.php') ?>">Syarat &amp; Ketentuan</a></div>
     </div>
-    <div class="mt-6 pt-5 border-t border-white/15 flex flex-col items-center justify-center gap-2 text-center">
-      <span class="text-[11px] uppercase font-semibold tracking-[3px] text-[#7fa6ff]">Mitra Resmi</span>
-      <img src="<?= h(BASE_URL.'/assets/img/traveloka.png') ?>" alt="Traveloka" class="h-9 md:h-11 w-auto object-contain bg-white/90 rounded px-2.5 py-1.5" loading="lazy">
-    </div>
   </div>
 </footer>
-
 <script>
 (function(){
   var menuBtn=document.getElementById('menu-toggle-btn'), megaMenu=document.getElementById('open-mega-menu'), menuIcon=document.getElementById('menu-icon');
   function openMenu(){ if(!megaMenu) return; megaMenu.classList.remove('hidden'); requestAnimationFrame(function(){ megaMenu.classList.remove('opacity-0','-translate-y-2'); megaMenu.classList.add('opacity-100','translate-y-0'); }); if(menuBtn) menuBtn.setAttribute('aria-expanded','true'); if(menuIcon) menuIcon.innerHTML='<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>'; }
   function closeMenu(){ if(!megaMenu) return; megaMenu.classList.remove('opacity-100','translate-y-0'); megaMenu.classList.add('opacity-0','-translate-y-2'); if(menuBtn) menuBtn.setAttribute('aria-expanded','false'); if(menuIcon) menuIcon.innerHTML='<path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round"></path>'; setTimeout(function(){ if(menuBtn && menuBtn.getAttribute('aria-expanded')==='false') megaMenu.classList.add('hidden'); },300); }
   if(menuBtn && megaMenu){ menuBtn.addEventListener('click',function(e){ e.stopPropagation(); var closed=megaMenu.classList.contains('hidden')||megaMenu.classList.contains('opacity-0'); closed?openMenu():closeMenu(); }); document.addEventListener('click',function(e){ if(!megaMenu.contains(e.target) && !menuBtn.contains(e.target) && !megaMenu.classList.contains('hidden')) closeMenu(); }); megaMenu.querySelectorAll('.menu-link').forEach(function(a){ a.addEventListener('click', closeMenu); }); }
-  var tbtn=document.getElementById('themeToggleSite'), ticon=document.getElementById('themeIconSite');
-  function setTheme(t){ document.body.classList.toggle('light', t==='light'); try{localStorage.setItem('nk_site_theme', t);}catch(e){} if(ticon){ ticon.innerHTML = (t==='light') ? '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>'; } }
-  var cur='dark'; try{cur=localStorage.getItem('nk_site_theme')||'dark';}catch(e){} setTheme(cur);
-  if(tbtn) tbtn.addEventListener('click', function(){ setTheme(document.body.classList.contains('light')?'dark':'light'); });
 })();
 </script>
+<?php include __DIR__ . '/../includes/lenis.php'; ?>
 </body>
 </html>

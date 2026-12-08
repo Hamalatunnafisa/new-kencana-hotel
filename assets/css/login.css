@@ -1,5 +1,5 @@
 .auth-page{display:grid;place-items:center;padding:24px;
-  background:var(--veil),url('https://unsplash.com/photos/_Swg04CP0bU/download?w=1920') center/cover fixed,var(--bg);-webkit-overflow-scrolling:touch}
+  background:var(--veil),url('../img/bg-hero.jpg') center/cover fixed,var(--bg);-webkit-overflow-scrolling:touch}
 *{scrollbar-width:thin;scrollbar-color:rgba(127,166,255,.28) transparent}
 *::-webkit-scrollbar{width:6px;height:6px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:rgba(127,166,255,.28);border-radius:99px}
 .card{width:min(940px,100%);display:grid;grid-template-columns:1.05fr 1fr;border-radius:26px;overflow:hidden;
@@ -8,8 +8,9 @@
 .card.single{grid-template-columns:1fr;max-width:440px}
 
 .hero{padding:44px 38px;display:flex;flex-direction:column;justify-content:space-between;min-height:560px;color:#fff;
-  background:linear-gradient(180deg,rgba(5,13,38,.15),rgba(5,13,38,.85)),url('https://unsplash.com/photos/rOEgF1PNuA8/download?w=1000') center/cover,#0b1b45}
+  background:linear-gradient(180deg,rgba(5,13,38,.15),rgba(5,13,38,.85)),url('../img/bg-hero.jpg') center/cover,#0b1b45}
 .logo{display:flex;align-items:center;gap:12px}
+.logo-img{width:44px;height:44px;object-fit:contain;flex:0 0 44px;border-radius:50%;display:block}
 .mark{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-weight:600;
   background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px)}
 .logo b{font-weight:500;letter-spacing:3px;font-size:14px;display:block;line-height:1.1}

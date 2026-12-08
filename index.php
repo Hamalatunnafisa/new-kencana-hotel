@@ -1,19 +1,6 @@
 <?php
 require_once __DIR__ . '/config/app.php';
 
-function h($v){ return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function rp($n){ return 'Rp ' . number_format((float)$n, 0, ',', '.'); }
-function cfg($key, $default=''){
-  global $pdo; static $c = null;
-  if ($c === null) { $c=[]; foreach($pdo->query("SELECT nama_pengaturan,nilai FROM tb_pengaturan") as $r){ $c[$r['nama_pengaturan']]=$r['nilai']; } }
-  return array_key_exists($key,$c) && $c[$key]!==null && $c[$key]!=='' ? $c[$key] : $default;
-}
-function konten($kunci, $default=''){
-  global $pdo; static $k=null;
-  if($k===null){ $k=[]; try{ foreach($pdo->query("SELECT kunci_konten,isi FROM tb_konten") as $r){ $k[$r['kunci_konten']]=$r['isi']; } }catch(Throwable $e){} }
-  return array_key_exists($kunci,$k) && $k[$kunci]!==null && $k[$kunci]!=='' ? $k[$kunci] : $default;
-}
-
 $jamIn = cfg('jam_checkin','14:00');
 $jamOut = cfg('jam_checkout','12:00');
 $hargaExtra = (int)cfg('harga_extra_bed', 100000);
@@ -71,36 +58,23 @@ $waLink = "https://wa.me/{$waNum}?text={$waText}";
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script>
-  tailwind.config = { theme:{ extend:{ fontFamily:{sans:['Inter','sans-serif']}, colors:{brandNavy:'#0b1b45',brandDark:'#050d26',brandAccent:'#7fa6ff'}, borderRadius:{'custom':'2px'} } } }
+  tailwind.config = { theme:{ extend:{ fontFamily:{sans:['Inter','sans-serif']}, colors:{brandNavy:'#0b1b45',brandDark:'#050d26',brandAccent:'#7fa6ff'}, borderRadius:{'custom':'10px'} } } }
 </script>
 <style>
 :root{--glass-bg:rgba(9,18,43,.15);--glass-border:rgba(255,255,255,.30);--glass-shadow:0 10px 40px rgba(0,0,0,.28);--glass-inset:inset 0 1px 0 rgba(255,255,255,.20);}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font-family:"Inter",sans-serif;background-color:#050d26;color:#fff;overflow-x:hidden;margin:0;padding:0;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease}
-body.light{background-color:#eef3ff;color:#0b1b45}
-.hotel-backdrop{position:fixed;inset:0;z-index:-10;background:linear-gradient(160deg,#050d26,#0b1b45 55%,#050d26)}
-body.light .hotel-backdrop{background:linear-gradient(160deg,#e8eeff,#d6e2ff 55%,#f5f8ff)}
-.glass-panel,.mega-glass-panel{background:rgba(9,18,43,.15)!important;background-color:rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 40px rgba(0,0,0,.28)!important;border-radius:2px!important}
-body.light .glass-panel,body.light .mega-glass-panel{background:rgba(255,255,255,.55)!important;background-color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 10px 30px rgba(29,58,133,.12),inset 0 1px 0 rgba(255,255,255,.9)!important;color:#0b1b45}
+.hotel-backdrop{position:fixed;inset:0;z-index:-10;background:linear-gradient(rgba(5,13,38,.50),rgba(11,27,69,.62)), url('<?= h(BASE_URL.'/assets/img/bg-hero.jpg') ?>') center/cover no-repeat;transform:translateZ(0)}
+.glass-panel,.mega-glass-panel{background:rgba(9,18,43,.15)!important;background-color:rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 40px rgba(0,0,0,.28)!important;border-radius:10px!important}
 .glass-panel-interactive:hover{background:rgba(255,255,255,.20)!important;border-color:rgba(255,255,255,.45)!important}
-.btn-solid-white{background:rgba(255,255,255,.96);color:#0b1b45;font-weight:600;border-radius:2px;transition:all .2s ease}
-body.light .btn-solid-white{background:#0b1b45;color:#fff}
+.btn-solid-white{background:rgba(255,255,255,.96);color:#0b1b45;font-weight:600;border-radius:8px;transition:all .2s ease}
 .btn-solid-white:hover{background:#fff;box-shadow:0 0 20px rgba(255,255,255,.45);transform:translateY(-1px)}
-body.light .btn-solid-white:hover{background:#1d3a85;color:#fff}
-.btn-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.30);color:#fff;border-radius:2px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.20);transition:all .2s ease}
-body.light .btn-glass{background:rgba(11,27,69,.08);border-color:rgba(11,27,69,.18);color:#0b1b45}
+.btn-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.30);color:#fff;border-radius:8px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.20);transition:all .2s ease}
 .btn-glass:hover{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.55);transform:translateY(-1px)}
-.glass-input{background:rgba(5,13,38,.40)!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:2px!important;color:#fff!important;outline:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
-body.light .glass-input{background:rgba(255,255,255,.8)!important;border-color:rgba(11,27,69,.18)!important;color:#0b1b45!important}
+.glass-input{background:rgba(5,13,38,.40)!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:10px!important;color:#fff!important;outline:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
 .glass-input:focus{border-color:#7fa6ff!important;background:rgba(8,18,50,.65)!important}
-body.light .glass-input:focus{background:#fff!important;border-color:#1d3a85!important}
 .glass-input option{background:#0b1b45;color:#fff}
-body.light .glass-input option{background:#fff;color:#0b1b45}
 .text-crisp{text-shadow:0 1px 3px rgba(0,0,0,.60)}
-body.light .text-crisp{text-shadow:none}
-body.light .text-white,body.light .text-white\/90,body.light .text-white\/80{color:#0b1b45!important}
-body.light .text-[#7fa6ff]{color:#1d3a85!important}
-body.light .border-white\/30,body.light .border-white\/20,body.light .border-white\/15{border-color:rgba(11,27,69,.15)!important}
 .site-header-wrap{position:sticky;top:0;z-index:60;padding-top:12px}
 .main-pad{padding-top:8px}
 .room-carousel{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:4px 2px 10px;scrollbar-width:thin}
@@ -111,11 +85,10 @@ body.light .border-white\/30,body.light .border-white\/20,body.light .border-whi
 .gallery-carousel{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:4px 2px 8px;scrollbar-width:thin;scrollbar-color:rgba(127,166,255,.25) transparent}
 .gallery-carousel::-webkit-scrollbar{height:2px}
 .gallery-carousel::-webkit-scrollbar-thumb{background:rgba(127,166,255,.25);border-radius:99px}
-.gallery-card{flex:0 0 62vw;max-width:320px;aspect-ratio:16/10;scroll-snap-align:start;border-radius:2px}
+.gallery-card{flex:0 0 62vw;max-width:320px;aspect-ratio:16/10;scroll-snap-align:start;border-radius:8px}
 @media(min-width:768px){.gallery-card{flex-basis:280px;max-width:280px}}
 @media(min-width:1024px){.gallery-card{flex-basis:320px;max-width:320px}}
 .photo-empty{background:linear-gradient(135deg,rgba(127,166,255,.18),rgba(11,27,69,.25));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7);font-size:12px;letter-spacing:.04em}
-body.light .photo-empty{background:linear-gradient(135deg,rgba(29,58,133,.10),rgba(29,58,133,.04));color:rgba(11,27,69,.55)}
 /* booking section putih */
 .booking-white{background:#ffffff !important;color:#0b1b45 !important;border:1px solid rgba(11,27,69,.12) !important;box-shadow:0 10px 30px rgba(11,27,69,.10) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 .booking-white label{color:#1d3a85 !important;text-shadow:none !important}
@@ -128,32 +101,35 @@ body.light .photo-empty{background:linear-gradient(135deg,rgba(29,58,133,.10),rg
 *::-webkit-scrollbar{width:3px;height:3px}
 *::-webkit-scrollbar-track{background:transparent}
 *::-webkit-scrollbar-thumb{background:rgba(127,166,255,.25);border-radius:99px}
-body.light *::-webkit-scrollbar-thumb{background:rgba(11,27,69,.22)}
 .social-link{width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);color:#fff;transition:.2s}
 .social-link:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
-body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69,.15);color:#0b1b45}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body class="min-h-screen text-white antialiased selection:bg-[#7fa6ff] selection:text-[#0b1b45]">
-<script>try{var t=localStorage.getItem('nk_site_theme')||'dark'; if(t==='light') document.body.classList.add('light');}catch(e){}</script>
+<?php include __DIR__ . '/includes/page-loader.php'; ?>
 <div aria-hidden="true" class="hotel-backdrop"></div>
 
 <div class="site-header-wrap w-full max-w-[1120px] mx-auto px-4 pb-2 z-50">
   <header class="glass-panel w-full px-4 md:px-6 py-3 flex items-center justify-between relative" data-purpose="site-header">
-    <button aria-controls="open-mega-menu" aria-expanded="false" class="flex items-center gap-2.5 text-white hover:text-white transition-colors duration-150 py-1 px-1.5 rounded-[2px] focus:outline-none z-10" id="menu-toggle-btn" type="button">
+    <button aria-controls="open-mega-menu" aria-expanded="false" class="flex items-center gap-2.5 text-white hover:text-white transition-colors duration-150 py-1 px-1.5 rounded-lg focus:outline-none z-10" id="menu-toggle-btn" type="button">
       <svg class="w-5 h-5 text-white filter drop-shadow transition-transform duration-200" fill="none" id="menu-icon" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      <span class="text-sm font-medium tracking-wide text-crisp" id="menu-btn-text">Menu</span>
+      <span class="hidden sm:inline text-sm font-medium tracking-wide text-crisp" id="menu-btn-text">Menu</span>
     </button>
     <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center select-none pointer-events-none" data-purpose="brand-logo">
       <span class="text-base md:text-[1.15rem] font-bold tracking-[3px] text-white text-crisp leading-none">NEW KENCANA</span>
       <span class="text-[10px] md:text-[11px] font-semibold tracking-[7px] text-[#7fa6ff] mt-0.5 filter drop-shadow">HOTEL</span>
     </div>
-    <div class="flex items-center gap-2 z-10" data-purpose="header-cta">
-      <button id="themeToggleSite" type="button" class="btn-glass w-9 h-9 md:w-10 md:h-10 flex items-center justify-center" title="Mode siang/malam" aria-label="Ganti tema">
-        <svg id="themeIconSite" class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
-      </button>
-      <a class="btn-solid-white px-5 md:px-6 py-2 text-sm tracking-wide shadow-md flex items-center justify-center font-semibold" href="#booking-engine">Pesan</a>
+    <div class="flex items-center gap-1.5 sm:gap-2 z-10" data-purpose="header-cta">
+      <?php if(function_exists('tamu_user') && tamu_user()): $tu=tamu_user(); ?>
+        <a class="btn-glass px-3 md:px-4 py-2 text-xs md:text-sm font-medium hidden sm:inline-flex" href="<?= h(BASE_URL.'/pages/riwayat-pesanan.php') ?>" title="Riwayat Pesanan Saya">Halo, <?= h(mb_strimwidth($tu['nama'],0,14,'…','UTF-8')) ?></a>
+        <a class="btn-glass px-3 py-2 text-xs md:text-sm font-medium" href="<?= h(BASE_URL.'/pages/logout.php') ?>">Keluar</a>
+      <?php else: ?>
+        <a class="btn-glass p-2.5 sm:p-2.5 text-white inline-flex items-center justify-center" href="<?= h(BASE_URL.'/pages/login.php') ?>" aria-label="Masuk atau Daftar" title="Masuk / Daftar">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.118a7.5 7.5 0 0 1 15 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.5-1.632Z"/></svg>
+        </a>
+      <?php endif; ?>
+      <a class="btn-solid-white px-4 md:px-6 py-2 text-sm tracking-wide shadow-md inline-flex items-center justify-center font-semibold" href="<?= h(BASE_URL.'/pages/kamar.php') ?>">Pesan</a>
     </div>
   </header>
 
@@ -167,6 +143,14 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
           <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="#room-section">Kamar Hotel</a></li>
           <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="<?= h(BASE_URL.'/pages/syarat-ketentuan.php') ?>">Syarat &amp; Ketentuan</a></li>
           <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="<?= h(BASE_URL.'/pages/kontak.php') ?>">Kontak</a></li>
+          <?php if(function_exists('tamu_user') && tamu_user()): $tu=tamu_user(); ?>
+          <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="<?= h(BASE_URL.'/pages/riwayat-pesanan.php') ?>">Riwayat Pesanan Saya</a></li>
+          <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="<?= h(BASE_URL.'/pages/cek-pesanan.php') ?>">Cek Pesanan (Kode)</a></li>
+          <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="<?= h(BASE_URL.'/pages/logout.php') ?>">Keluar</a></li>
+          <?php else: ?>
+          <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="<?= h(BASE_URL.'/pages/login.php') ?>">Masuk Tamu</a></li>
+          <li><a class="hover:text-white hover:underline transition-colors text-crisp menu-link" href="<?= h(BASE_URL.'/pages/register.php') ?>">Daftar Akun</a></li>
+          <?php endif; ?>
         </ul>
       </div>
       <div class="space-y-4">
@@ -186,9 +170,7 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
           <?php if($email): ?><p class="text-white/90 text-sm text-crisp"><a class="hover:underline" href="mailto:<?= h($email) ?>"><?= h($email) ?></a></p><?php endif; ?>
         </div>
       </div>
-      <div class="relative overflow-hidden rounded-[2px] border border-white/30 shadow-md h-[180px] lg:h-[190px] w-full photo-empty" data-purpose="menu-visual-preview">
-        <span>Foto dari admin</span>
-      </div>
+      <div class="relative overflow-hidden rounded-lg border border-white/30 shadow-md h-[180px] lg:h-[190px] w-full" style="background:url('<?= asset('img/kamar/room.jpg') ?>') center 68% / cover no-repeat;" aria-label="Foto kamar"></div>
     </div>
   </div>
 </div>
@@ -200,7 +182,6 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
     <p class="text-white/90 text-sm md:text-base font-light max-w-xl leading-relaxed text-crisp"><?= h($tentang) ?></p>
     <div class="pt-4 flex items-center gap-4 flex-wrap">
       <a class="btn-solid-white px-8 py-3.5 text-sm tracking-wide shadow-lg inline-flex items-center justify-center font-semibold" href="#room-section">Lihat Kamar</a>
-      <a class="btn-glass px-6 py-3.5 text-sm tracking-wide inline-flex items-center justify-center font-medium" href="#booking-engine">Pesan Kamar</a>
     </div>
   </div>
 </section>
@@ -264,9 +245,9 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
         <div class="relative h-[210px] w-full overflow-hidden">
           <?php if($img): ?><img alt="<?= h($c['nama_kategori']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="<?= h($img) ?>">
           <?php else: ?><div class="w-full h-full photo-empty">Foto kamar (dari admin)</div><?php endif; ?>
-          <?php if($avail>0): ?><div class="absolute top-3 left-3 bg-[#050d26]/70 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-[2px] text-crisp">Tersedia <?= $avail ?> kamar</div>
-          <?php else: ?><div class="absolute top-3 left-3 bg-[#050d26]/70 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-[2px] text-crisp"><?= $online?'Info Kamar':'Tidak tersedia online' ?></div><?php endif; ?>
-          <?php if($sizeTxt): ?><div class="absolute bottom-3 right-3 bg-black/60 backdrop-blur-sm px-2.5 py-1 text-xs text-white font-mono rounded-[2px] border border-white/20 text-crisp"><?= h($sizeTxt) ?></div><?php endif; ?>
+          <?php if($avail>0): ?><div class="absolute top-3 left-3 bg-[#050d26]/70 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-lg text-crisp">Tersedia <?= $avail ?> kamar</div>
+          <?php else: ?><div class="absolute top-3 left-3 bg-[#050d26]/70 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-lg text-crisp"><?= $online?'Info Kamar':'Tidak tersedia online' ?></div><?php endif; ?>
+          <?php if($sizeTxt): ?><div class="absolute bottom-3 right-3 bg-black/60 backdrop-blur-sm px-2.5 py-1 text-xs text-white font-mono rounded-lg border border-white/20 text-crisp"><?= h($sizeTxt) ?></div><?php endif; ?>
         </div>
         <div class="p-5 md:p-6">
           <div class="flex items-baseline justify-between mb-2 gap-3">
@@ -309,15 +290,20 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
   <div class="gallery-carousel" id="gallery-carousel">
     <?php
       $galImgs = [];
-      foreach($galeri as $g){ $f = $g['nama_berkas'] ?? ''; if($f==='') continue; $galImgs[] = preg_match('~^https?://~',$f)?$f:BASE_URL.'/'.ltrim($f,'/'); }
+      foreach($galeri as $g){
+        $f = $g['nama_berkas'] ?? ''; if($f==='') continue;
+        $src = preg_match('~^https?://~',$f)?$f:BASE_URL.'/'.ltrim($f,'/');
+        $cap = trim((string)($g['caption'] ?? ''));
+        $galImgs[] = ['src'=>$src, 'caption'=>$cap];
+      }
       if(!$galImgs): for($i=0;$i<4;$i++): ?>
         <div class="gallery-card glass-panel relative overflow-hidden border border-white/30 photo-empty">Foto galeri</div>
       <?php endfor; else:
       $gLabels = ['Suasana Kamar','Interior Nyaman','Fasilitas Hotel','Area Hotel','Sudut Kamar','Galeri Hotel'];
-      foreach($galImgs as $gi=>$src): ?>
+      foreach($galImgs as $gi=>$it): $label = ($it['caption'] !== '') ? $it['caption'] : ($gLabels[$gi] ?? 'Galeri Hotel'); ?>
       <div class="gallery-card glass-panel relative overflow-hidden border border-white/30 group">
-        <img alt="<?= h($gLabels[$gi] ?? 'Galeri') ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="<?= h($src) ?>">
-        <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3"><span class="text-[11px] text-white font-medium text-crisp"><?= h($gLabels[$gi] ?? 'Galeri Hotel') ?></span></div>
+        <img alt="<?= h($label) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="<?= h($it['src']) ?>" loading="lazy">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3"><span class="text-[11px] text-white font-medium text-crisp"><?= h($label) ?></span></div>
       </div>
     <?php endforeach; endif; ?>
   </div>
@@ -376,13 +362,20 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
   </div>
 </section>
 
+<section class="w-full max-w-[1120px] mx-auto px-4 mb-6 -mt-2">
+  <div class="flex flex-col items-center justify-center gap-3 text-center">
+    <span class="text-xs md:text-sm uppercase font-semibold tracking-[4px] text-[#7fa6ff] drop-shadow">Mitra Resmi</span>
+    <img src="<?= h(BASE_URL.'/assets/img/traveloka.png') ?>" alt="Traveloka" class="h-14 md:h-20 lg:h-24 w-auto object-contain bg-white/95 rounded px-4 py-2.5 shadow-md" loading="lazy">
+  </div>
+</section>
+
 <footer class="w-full max-w-[1120px] mx-auto px-4 pb-12" data-purpose="site-footer">
   <div class="glass-panel p-8 md:p-12">
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10 pb-8 border-b border-white/15">
       <div class="space-y-4">
         <div class="select-none"><span class="text-base font-bold tracking-[3px] text-white text-crisp">NEW KENCANA</span><span class="block text-[10px] font-semibold tracking-[6px] text-[#7fa6ff] drop-shadow">HOTEL</span></div>
         <p class="text-xs text-white/90 leading-relaxed font-light text-crisp"><?= h($alamat) ?></p>
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-[2px] bg-white/10 border border-white/20 text-xs text-[#7fa6ff] font-medium"><span class="w-2 h-2 rounded-full bg-[#7fa6ff]"></span><span>Layanan Resepsionis & Check-In 24 Jam</span></div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 text-xs text-[#7fa6ff] font-medium"><span class="w-2 h-2 rounded-full bg-[#7fa6ff]"></span><span>Layanan Resepsionis & Check-In 24 Jam</span></div>
         <div class="flex items-center gap-3 pt-1">
           <a class="social-link" href="<?= h($igUrl) ?>" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5A5.5 5.5 0 1 1 6.5 13 5.5 5.5 0 0 1 12 7.5zm0 2A3.5 3.5 0 1 0 15.5 13 3.5 3.5 0 0 0 12 9.5zM18 6.2a1 1 0 1 1-1 1 1 1 0 0 1 1-1z"/></svg>
@@ -423,13 +416,8 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
       <p class="text-crisp">© <?= date('Y') ?> <?= h($namaHotel) ?>. Hak Cipta Dilindungi.</p>
       <div class="flex items-center gap-4 text-[11px] text-white/75 text-crisp"><a class="hover:text-white transition-colors hover:underline" href="<?= h(BASE_URL.'/pages/syarat-ketentuan.php') ?>">Kebijakan</a><span>•</span><a class="hover:text-white transition-colors hover:underline" href="<?= h(BASE_URL.'/pages/syarat-ketentuan.php') ?>">Syarat &amp; Ketentuan</a></div>
     </div>
-    <div class="mt-6 pt-5 border-t border-white/15 flex flex-col items-center justify-center gap-2 text-center">
-      <span class="text-[11px] uppercase font-semibold tracking-[3px] text-[#7fa6ff] drop-shadow">Mitra Resmi</span>
-      <img src="<?= h(BASE_URL.'/assets/img/traveloka.png') ?>" alt="Traveloka" class="h-9 md:h-11 w-auto object-contain bg-white/90 rounded px-2.5 py-1.5" loading="lazy">
-    </div>
   </div>
 </footer>
-
 <script>
 (function(){
   var menuBtn=document.getElementById('menu-toggle-btn'), megaMenu=document.getElementById('open-mega-menu'), menuIcon=document.getElementById('menu-icon');
@@ -440,18 +428,63 @@ body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69
     document.addEventListener('click',function(e){ if(!megaMenu.contains(e.target) && !menuBtn.contains(e.target) && !megaMenu.classList.contains('hidden')) closeMenu(); });
     megaMenu.querySelectorAll('.menu-link').forEach(function(a){ a.addEventListener('click', closeMenu); });
   }
-  var tbtn=document.getElementById('themeToggleSite'), ticon=document.getElementById('themeIconSite');
-  function setTheme(t){
-    document.body.classList.toggle('light', t==='light');
-    try{localStorage.setItem('nk_site_theme', t);}catch(e){}
-    if(ticon){ ticon.innerHTML = (t==='light')
-      ? '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>'
-      : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>'; }
-  }
-  var cur='dark'; try{cur=localStorage.getItem('nk_site_theme')||'dark';}catch(e){}
-  setTheme(cur);
-  if(tbtn) tbtn.addEventListener('click', function(){ setTheme(document.body.classList.contains('light')?'dark':'light'); });
+
 })();
 </script>
+<script type="module">
+import { animate, inView, stagger } from "https://cdn.jsdelivr.net/npm/motion@12/+esm";
+
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduce) {
+  const cardSelectors = [
+    '.room-card',
+    '.gallery-card',
+    '#policy-section .glass-panel',
+    '#about-section .glass-panel .glass-panel',
+    '#contact-section .glass-panel .glass-panel'
+  ];
+  const cards = Array.from(document.querySelectorAll(cardSelectors.join(',')));
+
+  // Entrance: set initial state, then animate in when visible
+  cards.forEach((el) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(28px) scale(0.985)';
+    el.style.willChange = 'transform, opacity';
+  });
+
+  // Group by parent for subtle stagger
+  const groups = new Map();
+  cards.forEach((el) => {
+    const parent = el.parentElement;
+    if (!groups.has(parent)) groups.set(parent, []);
+    groups.get(parent).push(el);
+  });
+
+  groups.forEach((group) => {
+    const stop = inView(group[0], () => {
+      animate(
+        group,
+        { opacity: [0, 1], transform: ['translateY(28px) scale(0.985)', 'translateY(0px) scale(1)'] },
+        { duration: 0.65, delay: stagger(0.08), ease: [0.22, 1, 0.36, 1] }
+      ).finished.then(() => {
+        group.forEach((el) => { el.style.willChange = ''; });
+      }).catch(() => {});
+      stop();
+    }, { amount: 0.15 });
+  });
+
+  // Hover animation for cards
+  const hoverCards = Array.from(document.querySelectorAll('.room-card, .gallery-card, #policy-section .glass-panel'));
+  hoverCards.forEach((el) => {
+    el.addEventListener('pointerenter', () => {
+      animate(el, { y: -6, scale: 1.01 }, { duration: 0.28, ease: [0.22, 1, 0.36, 1] });
+    });
+    el.addEventListener('pointerleave', () => {
+      animate(el, { y: 0, scale: 1 }, { duration: 0.32, ease: [0.22, 1, 0.36, 1] });
+    });
+  });
+}
+</script>
+<?php include __DIR__ . '/includes/lenis.php'; ?>
 </body>
 </html>

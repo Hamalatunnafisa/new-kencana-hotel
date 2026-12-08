@@ -6,11 +6,11 @@ $super = is_super();
 $today = date('Y-m-d');
 $now = date('H:i');
 
-function rp($n){ return 'Rp'.number_format((float)$n,0,',','.'); }
-function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; }
-function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); }
-function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; }
-function stClass($st){ return ['Pending'=>'p-warn','Confirmed'=>'p-info','Checked-in'=>'p-ok','Completed'=>'p-mute','Cancelled'=>'p-bad'][$st] ?? 'p-mute'; }
+if (!function_exists('rp')) { function rp($n){ return 'Rp'.number_format((float)$n,0,',','.'); } }
+if (!function_exists('initials')) { function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; } }
+if (!function_exists('shortName')) { function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); } }
+if (!function_exists('dmy')) { function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; } }
+if (!function_exists('stClass')) { function stClass($st){ return ['Pending'=>'p-warn','Confirmed'=>'p-info','Checked-in'=>'p-ok','Completed'=>'p-mute','Cancelled'=>'p-bad'][$st] ?? 'p-mute'; } }
 
 $msg = '';$err='';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -171,27 +171,28 @@ function icon($name, $class='icon') {
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="overlay" id="overlay"></div>
 <div class="app">
   <aside class="side glass" id="sidebar">
     <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div class="logo-txt"><b>NEW KENCANA</b><small>HOTEL · ADMIN</small></div></div>
     <nav class="nav">
       <div class="nav-group">Operasional</div>
-      <a href="../index.php"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
-      <a href="index.php"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
+      <a href="../"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
+      <a href="./"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
       <a class="on" href="checkin.php"><span class="ic"><?= icon('key') ?></span><span class="label">Check-in / Check-out</span></a>
-      <a href="../kamar/index.php"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
-      <a href="../kritik/index.php"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
-      <a href="../log/index.php"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
+      <a href="../kamar/"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
+      <a href="../kritik/"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
+      <a href="../log/"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
       <div class="nav-group">Keuangan</div>
-      <a href="../pembayaran/index.php"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
-      <a href="../denda/index.php"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
-      <a href="../pembatalan/index.php"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
-      <?php if($super): ?><a href="../laporan/index.php"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
+      <a href="../pembayaran/"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
+      <a href="../denda/"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
+      <a href="../pembatalan/"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
+      <?php if($super): ?><a href="../laporan/"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
       <div class="nav-group">Pengelolaan</div>
       <a href="../kamar/tipe.php"><span class="ic"><?= icon('money') ?></span><span class="label">Tarif &amp; Tipe Kamar</span></a>
       <a href="../pengaturan/konten.php"><span class="ic"><?= icon('globe') ?></span><span class="label">Konten Website</span></a>
-      <a href="../pengaturan/index.php"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
+      <a href="../pengaturan/"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
     </nav>
     <div class="side-foot"><span class="dot"></span><span class="label"><?= e(dmy($today)) ?> · <?= e($now) ?> WIB</span></div>
   </aside>
@@ -203,18 +204,21 @@ function icon($name, $class='icon') {
       <div class="spacer"></div>
       <span class="role-badge <?= e($roleKey) ?>"><?= icon($super?'crown':'shield','icon sm') ?> <span class="role-text"><?= e($roleLabel) ?></span></span>
       <button class="ibtn" id="themeBtn" type="button" title="Ganti tema"></button>
-      <a class="prof" href="../profil/index.php" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
+      <a class="prof" href="../profil/" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
       <a class="ibtn" href="../logout.php" title="Keluar"><?= icon('logout') ?></a>
 </header>
 
     <section class="page">
       <div class="ph hero">
         <div><h1>Check-in / Check-out Tamu</h1><p>Kelola kedatangan dan keberangkatan berdasarkan <b>tb_pemesanan</b>, <b>tb_tamu</b>, <b>tb_detail_pemesanan</b>, dan <b>tb_kamar</b>. <?= e(dmy($today)) ?></p></div>
-        <div class="ph-act"><a class="btn ghost" href="index.php">Daftar Pemesanan</a><a class="btn" href="../index.php">Dashboard</a></div>
+        <div class="ph-act"><a class="btn ghost" href="./">Daftar Pemesanan</a><a class="btn" href="../">Dashboard</a></div>
       </div>
 
       <?php if($msg): ?><div class="notice ok glass"><?= icon('check','icon sm') ?> <?= e($msg) ?></div><?php endif; ?>
       <?php if($err): ?><div class="notice err glass"><?= icon('alert','icon sm') ?> <?= e($err) ?></div><?php endif; ?>
+      <?php $overdueCount = count(array_filter($coDue, fn($r)=>($r['tgl_checkout'] ?? '') < $today)); if($overdueCount > 0): ?>
+        <div class="notice glass" style="color:#fbbf24;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)"><?= icon('alert','icon sm') ?> Ada <b><?= $overdueCount ?></b> tamu lewat tanggal check-out dan masih berstatus Checked-in. Silakan proses check-out di bagian “Daftar Check-out”.</div>
+      <?php endif; ?>
 
       <div class="grid4">
         <div class="card glass stat"><div class="lbl">Tamu masuk hari ini <span><?= icon('in','icon sm') ?></span></div><div class="val"><?= count($ciDue)+count($ciDone) ?> <small>reservasi</small></div><div class="note"><?= count($ciDone) ?> selesai · <?= count($ciDue) ?> menunggu</div></div>
@@ -294,17 +298,20 @@ function icon($name, $class='icon') {
           <div class="card glass">
             <div class="card-h"><div><h2>Daftar Check-out</h2><div class="sub">Tamu Checked-in dengan tgl_checkout ≤ hari ini</div></div><span class="pill p-warn"><?= count($coDue) ?> proses</span></div>
             <div class="tw"><table><thead><tr><th>Kode / Tamu</th><th>Kamar</th><th>Denda</th><th>Aksi</th></tr></thead><tbody>
-              <?php if(!$coDue): ?><tr><td colspan="4" class="empty">Tidak ada tamu untuk check-out.</td></tr><?php endif; foreach($coDue as $r): ?>
-              <tr>
-                <td><b><?= e($r['id_pemesanan']) ?></b><small><?= e($r['tamu']) ?></small></td>
-                <td><?= $r['nomor_kamar']?'#'.e($r['nomor_kamar']).'<small>'.e($r['nama_kategori']??'').'</small>':'-' ?></td>
+              <?php if(!$coDue): ?><tr><td colspan="4" class="empty">Tidak ada tamu untuk check-out.</td></tr><?php endif; foreach($coDue as $r): $over = ($r['tgl_checkout'] ?? '') < $today; ?>
+              <tr style="<?= $over ? 'background:rgba(251,191,36,.08)' : '' ?>">
+                <td>
+                  <b><?= e($r['id_pemesanan']) ?></b><small><?= e($r['tamu']) ?></small>
+                  <?php if($over): ?><div><span class="pill p-warn" style="margin-top:4px">Lewat checkout</span></div><?php endif; ?>
+                </td>
+                <td><?= $r['nomor_kamar']?'#'.e($r['nomor_kamar']).'<small>'.e($r['nama_kategori']??'').'</small>':'-' ?><small>CO: <?= e(dmy($r['tgl_checkout'] ?? '')) ?></small></td>
                 <td><?= (int)$r['denda']>0 ? '<span class="pill p-bad">'.e(rp($r['denda'])).'</span>' : '<span class="pill p-ok">Nihil</span>' ?></td>
                 <td>
                   <form method="post" onsubmit="return confirm('Proses check-out untuk <?= e($r['id_pemesanan']) ?>?');">
                     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="action" value="checkout">
                     <input type="hidden" name="id_pemesanan" value="<?= e($r['id_pemesanan']) ?>">
-                    <button class="btn ghost sm" type="submit">Check-out</button>
+                    <button class="btn sm" type="submit" style="white-space:nowrap"><?= icon('out','icon sm') ?> Check-out</button>
                   </form>
                 </td>
               </tr>
@@ -328,5 +335,7 @@ function icon($name, $class='icon') {
   </div>
 </div>
 <script src="<?= asset('js/dashboard.js') ?>"></script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../../includes/lenis.php'; ?>
 </body>
 </html>

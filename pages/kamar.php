@@ -1,18 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/app.php';
+$tamuSess = function_exists('tamu_user') ? tamu_user() : null;
 
-function h($v){ return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function rp($n){ return 'Rp ' . number_format((float)$n, 0, ',', '.'); }
-function cfg($key, $default=''){
-  global $pdo; static $c = null;
-  if ($c === null) { $c=[]; foreach($pdo->query("SELECT nama_pengaturan,nilai FROM tb_pengaturan") as $r){ $c[$r['nama_pengaturan']]=$r['nilai']; } }
-  return array_key_exists($key,$c) && $c[$key]!==null && $c[$key]!=='' ? $c[$key] : $default;
-}
-function konten($kunci, $default=''){
-  global $pdo; static $k=null;
-  if($k===null){ $k=[]; try{ foreach($pdo->query("SELECT kunci_konten,isi FROM tb_konten") as $r){ $k[$r['kunci_konten']]=$r['isi']; } }catch(Throwable $e){} }
-  return array_key_exists($kunci,$k) && $k[$kunci]!==null && $k[$kunci]!=='' ? $k[$kunci] : $default;
-}
 function fasIcon($name){
   $n = mb_strtolower(trim((string)$name));
   $c='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -182,73 +171,50 @@ if ($resBatas!=='' || $resTanpa!=='') {
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script>
-  tailwind.config = { theme:{ extend:{ fontFamily:{sans:['Inter','sans-serif']}, colors:{brandNavy:'#0b1b45',brandDark:'#050d26',brandAccent:'#7fa6ff'}, borderRadius:{'custom':'2px'} } } }
+  tailwind.config = { theme:{ extend:{ fontFamily:{sans:['Inter','sans-serif']}, colors:{brandNavy:'#0b1b45',brandDark:'#050d26',brandAccent:'#7fa6ff'}, borderRadius:{'custom':'10px'} } } }
 </script>
 <style>
 :root{--glass-bg:rgba(9,18,43,.15);--glass-border:rgba(255,255,255,.30);--glass-shadow:0 10px 40px rgba(0,0,0,.28);--glass-inset:inset 0 1px 0 rgba(255,255,255,.20);}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font-family:"Inter",sans-serif;background-color:#050d26;color:#fff;overflow-x:hidden;margin:0;padding:0;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease}
-body.light{background-color:#eef3ff;color:#0b1b45}
-.hotel-backdrop{position:fixed;inset:0;z-index:-10;background:linear-gradient(160deg,#050d26,#0b1b45 55%,#050d26)}
-body.light .hotel-backdrop{background:linear-gradient(160deg,#e8eeff,#d6e2ff 55%,#f5f8ff)}
-.glass-panel,.mega-glass-panel{background:rgba(9,18,43,.15)!important;background-color:rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 40px rgba(0,0,0,.28)!important;border-radius:2px!important}
-body.light .glass-panel,body.light .mega-glass-panel{background:rgba(255,255,255,.55)!important;background-color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 10px 30px rgba(29,58,133,.12),inset 0 1px 0 rgba(255,255,255,.9)!important;color:#0b1b45}
-.btn-solid-white{background:rgba(255,255,255,.96);color:#0b1b45;font-weight:600;border-radius:2px;transition:all .2s ease}
-body.light .btn-solid-white{background:#0b1b45;color:#fff}
+.hotel-backdrop{position:fixed;inset:0;z-index:-10;background:linear-gradient(rgba(5,13,38,.50),rgba(11,27,69,.62)), url('<?= h(BASE_URL.'/assets/img/bg-hero.jpg') ?>') center/cover no-repeat;transform:translateZ(0)}
+.glass-panel,.mega-glass-panel{background:rgba(9,18,43,.15)!important;background-color:rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(140%)!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;border:1px solid rgba(255,255,255,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 40px rgba(0,0,0,.28)!important;border-radius:10px!important}
+.btn-solid-white{background:rgba(255,255,255,.96);color:#0b1b45;font-weight:600;border-radius:8px;transition:all .2s ease}
 .btn-solid-white:hover{background:#fff;box-shadow:0 0 20px rgba(255,255,255,.45);transform:translateY(-1px)}
-body.light .btn-solid-white:hover{background:#1d3a85;color:#fff}
-.btn-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.30);color:#fff;border-radius:2px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.20);transition:all .2s ease}
-body.light .btn-glass{background:rgba(11,27,69,.08);border-color:rgba(11,27,69,.18);color:#0b1b45}
+.btn-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.30);color:#fff;border-radius:8px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.20);transition:all .2s ease}
 .btn-glass:hover{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.55);transform:translateY(-1px)}
-.glass-input{background:rgba(5,13,38,.40)!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:2px!important;color:#fff!important;outline:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
-body.light .glass-input{background:rgba(255,255,255,.8)!important;border-color:rgba(11,27,69,.18)!important;color:#0b1b45!important}
+.glass-input{background:rgba(5,13,38,.40)!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:10px!important;color:#fff!important;outline:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
 .glass-input:focus{border-color:#7fa6ff!important;background:rgba(8,18,50,.65)!important}
-body.light .glass-input:focus{background:#fff!important;border-color:#1d3a85!important}
 .glass-input option{background:#0b1b45;color:#fff}
-body.light .glass-input option{background:#fff;color:#0b1b45}
 .text-crisp{text-shadow:0 1px 3px rgba(0,0,0,.60)}
-body.light .text-crisp{text-shadow:none}
-body.light .text-white,body.light .text-white\/90,body.light .text-white\/80,body.light .text-white\/70{color:#0b1b45!important}
-body.light .text-[#7fa6ff]{color:#1d3a85!important}
-body.light .border-white\/30,body.light .border-white\/20,body.light .border-white\/15,body.light .border-white\/10{border-color:rgba(11,27,69,.15)!important}
 .site-header-wrap{position:sticky;top:0;z-index:60;padding-top:12px}
 .photo-empty{background:linear-gradient(135deg,rgba(127,166,255,.18),rgba(11,27,69,.25));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7);font-size:12px;letter-spacing:.04em}
-body.light .photo-empty{background:linear-gradient(135deg,rgba(29,58,133,.10),rgba(29,58,133,.04));color:rgba(11,27,69,.55)}
 *{scrollbar-width:thin;scrollbar-color:rgba(127,166,255,.25) transparent}
 *::-webkit-scrollbar{width:3px;height:3px}
 *::-webkit-scrollbar-track{background:transparent}
 *::-webkit-scrollbar-thumb{background:rgba(127,166,255,.25);border-radius:99px}
-body.light *::-webkit-scrollbar-thumb{background:rgba(11,27,69,.22)}
 .social-link{width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);color:#fff;transition:.2s}
 .social-link:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
-body.light .social-link{background:rgba(11,27,69,.08);border-color:rgba(11,27,69,.15);color:#0b1b45}
 .step{display:none}.step.active{display:flex}
 .thumb-grid{scrollbar-width:thin}
 .fac-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(127,166,255,.22),rgba(127,166,255,.08));border:1px solid rgba(127,166,255,.35);color:#cfe0ff;flex:0 0 44px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 14px rgba(5,13,38,.18)}
-body.light .fac-icon{background:linear-gradient(135deg,rgba(29,58,133,.14),rgba(29,58,133,.05));border-color:rgba(29,58,133,.22);color:#1d3a85;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 .fac-icon svg{width:22px;height:22px}
 .fac-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);transition:all .2s ease}
 .fac-card:hover{background:rgba(255,255,255,.08);border-color:rgba(127,166,255,.35);transform:translateY(-1px)}
-body.light .fac-card{background:rgba(255,255,255,.55);border-color:rgba(11,27,69,.10)}
-body.light .fac-card:hover{background:rgba(255,255,255,.8);border-color:rgba(29,58,133,.22)}
 .fac-name{font-size:14px;font-weight:600;color:#fff;line-height:1.3}
-body.light .fac-name{color:#0b1b45}
 .fac-sub{font-size:11px;color:rgba(255,255,255,.65);margin-top:2px}
-body.light .fac-sub{color:rgba(11,27,69,.6)}
-.rule-card{padding:14px 16px;border-radius:2px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10)}
-body.light .rule-card{background:rgba(11,27,69,.04);border-color:rgba(11,27,69,.10)}
-.brosur-card{border-radius:2px;overflow:hidden;border:1px solid rgba(255,255,255,.20);background:rgba(255,255,255,.05)}
-body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69,.03)}
+.rule-card{padding:14px 16px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10)}
+.brosur-card{border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.20);background:rgba(255,255,255,.05)}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body class="min-h-screen text-white antialiased selection:bg-[#7fa6ff] selection:text-[#0b1b45]">
-<script>try{var t=localStorage.getItem('nk_site_theme')||'dark'; if(t==='light') document.body.classList.add('light');}catch(e){}</script>
+<?php include __DIR__ . '/../includes/page-loader.php'; ?>
 <div aria-hidden="true" class="hotel-backdrop"></div>
 
 <div class="site-header-wrap w-full max-w-[1120px] mx-auto px-4 pb-2 z-50">
   <header class="glass-panel w-full px-4 md:px-6 py-3 flex items-center justify-between relative" data-purpose="site-header">
-    <button aria-controls="open-mega-menu" aria-expanded="false" class="flex items-center gap-2.5 text-white hover:text-white transition-colors duration-150 py-1 px-1.5 rounded-[2px] focus:outline-none z-10" id="menu-toggle-btn" type="button">
+    <button aria-controls="open-mega-menu" aria-expanded="false" class="flex items-center gap-2.5 text-white hover:text-white transition-colors duration-150 py-1 px-1.5 rounded-lg focus:outline-none z-10" id="menu-toggle-btn" type="button">
       <svg class="w-5 h-5 text-white filter drop-shadow transition-transform duration-200" fill="none" id="menu-icon" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       <span class="text-sm font-medium tracking-wide text-crisp" id="menu-btn-text">Menu</span>
     </button>
@@ -257,9 +223,6 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
       <span class="text-[10px] md:text-[11px] font-semibold tracking-[7px] text-[#7fa6ff] mt-0.5 filter drop-shadow">HOTEL</span>
     </div>
     <div class="flex items-center gap-2 z-10" data-purpose="header-cta">
-      <button id="themeToggleSite" type="button" class="btn-glass w-9 h-9 md:w-10 md:h-10 flex items-center justify-center" title="Mode siang/malam" aria-label="Ganti tema">
-        <svg id="themeIconSite" class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
-      </button>
       <a class="btn-solid-white px-5 md:px-6 py-2 text-sm tracking-wide shadow-md flex items-center justify-center font-semibold" href="#booking">Pesan</a>
     </div>
   </header>
@@ -292,7 +255,7 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
           <?php if($email): ?><p class="text-white/90 text-sm text-crisp"><a class="hover:underline" href="mailto:<?= h($email) ?>"><?= h($email) ?></a></p><?php endif; ?>
         </div>
       </div>
-      <div class="relative overflow-hidden rounded-[2px] border border-white/30 shadow-md h-[180px] lg:h-[190px] w-full photo-empty" data-purpose="menu-visual-preview"><span>Foto dari admin</span></div>
+      <div class="relative overflow-hidden rounded-lg border border-white/30 shadow-md h-[180px] lg:h-[190px] w-full photo-empty" data-purpose="menu-visual-preview"><span>Foto dari admin</span></div>
     </div>
   </div>
 </div>
@@ -312,8 +275,8 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
           <?php if($mainImg): ?><img id="mainImg" src="<?= h($mainImg) ?>" alt="<?= h($kat['nama_kategori']) ?>" class="w-full h-full object-cover">
           <?php else: ?><div id="mainImg" class="w-full h-full photo-empty text-sm">Foto kamar (dari admin)</div><?php endif; ?>
           <div class="absolute top-3 left-3 flex flex-wrap gap-2">
-            <span class="bg-[#050d26]/70 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-[2px] text-crisp"><?= h($kat['nama_kategori']) ?></span>
-            <?php if($avail>0): ?><span class="bg-white/15 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-[2px] text-crisp">Sisa <?= $avail ?> kamar</span><?php endif; ?>
+            <span class="bg-[#050d26]/70 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-lg text-crisp"><?= h($kat['nama_kategori']) ?></span>
+            <?php if($avail>0): ?><span class="bg-white/15 border border-white/30 backdrop-blur-md px-3 py-1 text-[11px] text-white tracking-wider font-medium rounded-lg text-crisp">Sisa <?= $avail ?> kamar</span><?php endif; ?>
           </div>
           <div class="absolute bottom-0 left-0 right-0 p-4 md:p-5 bg-gradient-to-t from-[#050d26]/85 via-[#050d26]/35 to-transparent flex items-end justify-between gap-3">
             <div>
@@ -330,7 +293,7 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
         <?php if(count($imgs)>1): ?>
         <div class="p-3 grid grid-cols-4 gap-2 thumb-grid">
           <?php foreach(array_slice($imgs,0,4) as $i=>$src): ?>
-            <button type="button" class="relative h-16 md:h-20 overflow-hidden rounded-[2px] border border-white/20 hover:border-[#7fa6ff]/60 transition" onclick="setMainImg('<?= h($src) ?>')"><img src="<?= h($src) ?>" alt="Foto <?= $i+1 ?>" class="w-full h-full object-cover"></button>
+            <button type="button" class="relative h-16 md:h-20 overflow-hidden rounded-lg border border-white/20 hover:border-[#7fa6ff]/60 transition" onclick="setMainImg('<?= h($src) ?>')"><img src="<?= h($src) ?>" alt="Foto <?= $i+1 ?>" class="w-full h-full object-cover"></button>
           <?php endforeach; ?>
         </div>
         <?php endif; ?>
@@ -348,11 +311,11 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <?php $bedShow = $selTipe ? $selTipe['jenis_tempat_tidur'] : $bedTxt; $sizeShow = $selTipe ? rtrim(rtrim(number_format((float)$selTipe['ukuran'],1,'.',''),'0'),'.').' m²' : $sizeTxt; $kapShow = $selTipe ? (int)$selTipe['kapasitas'] : (int)$kapMax; ?>
-          <?php if($bedShow): ?><div class="p-3 rounded-[2px] bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Tempat Tidur</div><div class="text-sm text-white mt-1"><?= h($bedShow) ?></div></div><?php endif; ?>
-          <?php if($kapShow): ?><div class="p-3 rounded-[2px] bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Kapasitas</div><div class="text-sm text-white mt-1">Maks. <?= $kapShow ?> tamu</div></div><?php endif; ?>
-          <?php if($sizeShow): ?><div class="p-3 rounded-[2px] bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Ukuran</div><div class="text-sm text-white mt-1"><?= h($sizeShow) ?></div></div><?php endif; ?>
-          <div class="p-3 rounded-[2px] bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Check-in/out</div><div class="text-sm text-white mt-1"><?= h($jamIn) ?> / <?= h($jamOut) ?> WIB</div></div>
-          <?php if($selTipe): $sts=$tipeStats[$selTipe['id_tipe']]??null; if($sts): ?><div class="p-3 rounded-[2px] bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Ketersediaan</div><div class="text-sm text-white mt-1"><?= (int)$sts['tersedia'] ?> dari <?= (int)$sts['total'] ?> unit</div></div><?php endif; endif; ?>
+          <?php if($bedShow): ?><div class="p-3 rounded-lg bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Tempat Tidur</div><div class="text-sm text-white mt-1"><?= h($bedShow) ?></div></div><?php endif; ?>
+          <?php if($kapShow): ?><div class="p-3 rounded-lg bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Kapasitas</div><div class="text-sm text-white mt-1">Maks. <?= $kapShow ?> tamu</div></div><?php endif; ?>
+          <?php if($sizeShow): ?><div class="p-3 rounded-lg bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Ukuran</div><div class="text-sm text-white mt-1"><?= h($sizeShow) ?></div></div><?php endif; ?>
+          <div class="p-3 rounded-lg bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Check-in/out</div><div class="text-sm text-white mt-1"><?= h($jamIn) ?> / <?= h($jamOut) ?> WIB</div></div>
+          <?php if($selTipe): $sts=$tipeStats[$selTipe['id_tipe']]??null; if($sts): ?><div class="p-3 rounded-lg bg-white/5 border border-white/10"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Ketersediaan</div><div class="text-sm text-white mt-1"><?= (int)$sts['tersedia'] ?> dari <?= (int)$sts['total'] ?> unit</div></div><?php endif; endif; ?>
         </div>
 
         <?php if(count($tipes)>1): ?>
@@ -391,7 +354,7 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
             <?php endforeach; ?>
           </div>
           <?php else: ?>
-          <div class="p-4 rounded-[2px] bg-white/5 border border-white/10 text-sm text-white/80">Informasi fasilitas mengikuti data kamar di sistem.</div>
+          <div class="p-4 rounded-lg bg-white/5 border border-white/10 text-sm text-white/80">Informasi fasilitas mengikuti data kamar di sistem.</div>
           <?php endif; ?>
         </div>
 
@@ -433,7 +396,7 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
           </div>
         <?php endif; ?>
         <?php if($kontenPeraturan!==''): ?>
-          <div class="mt-4 p-4 rounded-[2px] bg-white/5 border border-white/10 text-sm text-white/90 leading-relaxed"><?= nl2br(h($kontenPeraturan)) ?></div>
+          <div class="mt-4 p-4 rounded-lg bg-white/5 border border-white/10 text-sm text-white/90 leading-relaxed"><?= nl2br(h($kontenPeraturan)) ?></div>
         <?php endif; ?>
         <p class="text-xs text-white/70 mt-4">Ketersediaan, tarif final, dan kebijakan detail mengikuti konfirmasi sistem/resepsionis. Lihat <a href="<?= h(BASE_URL.'/pages/syarat-ketentuan.php') ?>" class="text-[#7fa6ff] hover:underline">Syarat &amp; Ketentuan</a>.</p>
       </div>
@@ -446,7 +409,7 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
           </div>
         </div>
         <?php if($kontenBrosur!==''): ?>
-          <div class="mb-4 p-4 rounded-[2px] bg-white/5 border border-white/10 text-sm text-white/90 leading-relaxed">
+          <div class="mb-4 p-4 rounded-lg bg-white/5 border border-white/10 text-sm text-white/90 leading-relaxed">
             <?php if(preg_match('~^https?://~',$kontenBrosur)): ?>
               <a class="btn-glass inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium" href="<?= h($kontenBrosur) ?>" target="_blank" rel="noopener">Buka Brosur</a>
             <?php else: ?>
@@ -469,7 +432,7 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
             <?php endforeach; ?>
           </div>
         <?php elseif($kontenBrosur===''): ?>
-          <div class="p-5 rounded-[2px] bg-white/5 border border-dashed border-white/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="p-5 rounded-lg bg-white/5 border border-dashed border-white/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div class="text-sm font-medium text-white">Brosur belum tersedia</div>
               <div class="text-xs text-white/70 mt-1">Brosur/informasi kamar akan ditampilkan di sini saat tersedia dari admin. Hubungi kami untuk informasi tarif & paket terbaru.</div>
@@ -515,17 +478,68 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
             <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="extra">Extra Bed</label><select id="extra" class="glass-input w-full px-3 py-2.5 text-sm"><option value="0">Tidak</option><option value="1">Ya (+<?= h(rp($hargaExtra)) ?>/malam)</option></select></div>
           </div>
           <?php $selAvail = $selTipe ? ($tipeStats[$selTipe['id_tipe']]['tersedia'] ?? $avail) : $avail; ?>
-          <div class="p-3 rounded-[2px] bg-white/5 border border-white/10 text-sm text-white/90 flex items-center justify-between"><span><?= $selAvail>0?'Kamar tersedia untuk dipesan':'Hubungi resepsionis untuk ketersediaan' ?></span><span class="text-[#7fa6ff] font-semibold"><?= $selAvail>0?($selAvail.' kamar'):'' ?></span></div>
+          <div class="p-4 rounded-xl border <?= $selAvail>0 ? 'bg-emerald-500/10 border-emerald-400/30' : 'bg-amber-500/10 border-amber-400/30' ?>">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full <?= $selAvail>0 ? 'bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,.15)]' : 'bg-amber-400 shadow-[0_0_0_4px_rgba(251,191,36,.15)]' ?>"></span>
+                <div>
+                  <div class="text-sm font-semibold <?= $selAvail>0 ? 'text-emerald-200' : 'text-amber-200' ?>"><?= $selAvail>0 ? 'Tersedia untuk dipesan' : 'Ketersediaan terbatas' ?></div>
+                  <div class="text-xs text-white/80 mt-0.5"><?= $selAvail>0 ? 'Kamar siap dipesan untuk tanggal yang dipilih.' : 'Hubungi resepsionis untuk info ketersediaan.' ?></div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-2xl font-bold <?= $selAvail>0 ? 'text-emerald-300' : 'text-amber-300' ?> leading-none"><?= $selAvail>0 ? (int)$selAvail : '0' ?></div>
+                <div class="text-[11px] uppercase tracking-[2px] text-white/70 mt-1">kamar</div>
+              </div>
+            </div>
+          </div>
           <button type="button" class="btn-solid-white w-full py-3 text-sm font-semibold" onclick="goStep(2)">Lanjut ke Data Tamu</button>
         </div>
 
         <div id="step2" class="step flex-col gap-4">
-          <div><h3 class="text-lg font-semibold text-white text-crisp">Data Tamu</h3><p class="text-xs text-white/80 mt-1">Isi data untuk pemesanan (guest booking).</p></div>
-          <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="nama">Nama Lengkap</label><input id="nama" type="text" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="Sesuai identitas"></div>
-          <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="nowa">Nomor WhatsApp</label><input id="nowa" type="tel" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="08xxxxxxxxxx"></div>
-          <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="emailt">Email (opsional)</label><input id="emailt" type="email" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="email@contoh.com"></div>
-          <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="catatan">Catatan (opsional)</label><textarea id="catatan" rows="2" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="Permintaan khusus"></textarea></div>
-          <div class="flex gap-2"><button type="button" class="btn-glass flex-1 py-3 text-sm font-medium" onclick="goStep(1)">Kembali</button><button type="button" class="btn-solid-white flex-[2] py-3 text-sm font-semibold" onclick="goStep(3)">Lanjut Pembayaran</button></div>
+          <div><h3 class="text-lg font-semibold text-white text-crisp">Data Tamu</h3>
+            <?php if($tamuSess): ?>
+              <p class="text-xs text-white/80 mt-1">Data tamu diambil dari akun Anda (<strong><?= h($tamuSess['nama']) ?></strong>). Anda dapat menyesuaikan data untuk pemesanan ini.</p>
+            <?php else: ?>
+              <p class="text-xs text-white/80 mt-1">Silakan <strong>masuk</strong> atau <strong>daftar</strong> terlebih dahulu. Data tamu untuk pemesanan dibuat/setelah akun tersedia.</p>
+            <?php endif; ?>
+          </div>
+          <?php if(!$tamuSess): $nextUrl = $_SERVER['REQUEST_URI'] ?? (BASE_URL.'/pages/kamar.php'); ?>
+            <div class="p-4 rounded-lg bg-white/5 border border-white/10 text-sm text-white/90 space-y-3">
+              <div>Untuk melanjutkan pemesanan, Anda perlu memiliki akun tamu. Setelah masuk/daftar, Anda akan kembali ke halaman ini.</div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <a class="btn-solid-white flex-1 py-3 text-sm font-semibold text-center" href="<?= h(BASE_URL.'/pages/login.php?next='.urlencode($nextUrl)) ?>">Masuk</a>
+                <a class="btn-glass flex-1 py-3 text-sm font-medium text-center" href="<?= h(BASE_URL.'/pages/register.php') ?>">Daftar Akun</a>
+              </div>
+            </div>
+            <div class="flex gap-2"><button type="button" class="btn-glass flex-1 py-3 text-sm font-medium" onclick="goStep(1)">Kembali</button></div>
+          <?php else: ?>
+            <div id="guestErr" class="hidden p-3 rounded-lg bg-red-500/15 border border-red-400/30 text-red-200 text-sm"></div>
+            <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="nama">Nama Pemesan <span class="text-red-300">*</span></label><input id="nama" type="text" required class="glass-input w-full px-3 py-2.5 text-sm" placeholder="Sesuai identitas" value="<?= h($tamuSess['nama'] ?? '') ?>"></div>
+            <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="nowa">Nomor HP/WhatsApp <span class="text-red-300">*</span></label><input id="nowa" type="tel" required class="glass-input w-full px-3 py-2.5 text-sm" placeholder="08xxxxxxxxxx" value="<?= h($tamuSess['no_hp'] ?? '') ?>"></div>
+            <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="negara">Negara <span class="text-red-300">*</span></label><input id="negara" type="text" required class="glass-input w-full px-3 py-2.5 text-sm" placeholder="Indonesia" value="<?= h($tamuSess['negara'] ?? 'Indonesia') ?>"></div>
+            <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="emailt">Email <span class="text-red-300">*</span></label><input id="emailt" type="email" required class="glass-input w-full px-3 py-2.5 text-sm" placeholder="email@contoh.com" value="<?= h($tamuSess['email'] ?? '') ?>"></div>
+            <div class="p-4 rounded-lg bg-white/5 border border-white/10 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Pesan untuk Orang Lain (Penghuni Berbeda)</div>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-white/90 select-none">
+                  <input id="untuk_orang_lain" type="checkbox" class="accent-[#7fa6ff]" onchange="togglePenghuni()">
+                  <span>Aktifkan</span>
+                </label>
+              </div>
+              <p class="text-xs text-white/70 -mt-1">Centang dan lengkapi jika kamar dipesan untuk tamu/penghuni yang berbeda dari pemesan.</p>
+              <div id="wrapPenghuni" class="hidden space-y-3 pt-1 border-t border-white/10">
+                <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="nama_penghuni">Nama Penghuni <span class="text-red-300">*</span></label><input id="nama_penghuni" type="text" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="Nama tamu yang menginap"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="kode_negara_penghuni">Kode Negara Penghuni <span class="text-red-300">*</span></label><input id="kode_negara_penghuni" type="text" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="+62"></div>
+                  <div class="sm:col-span-2 space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="no_hp_penghuni">No. HP Penghuni <span class="text-red-300">*</span></label><input id="no_hp_penghuni" type="tel" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="08xxxxxxxxxx"></div>
+                </div>
+                <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="negara_penghuni">Negara Penghuni <span class="text-red-300">*</span></label><input id="negara_penghuni" type="text" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="Indonesia"></div>
+              </div>
+            </div>
+            <div class="space-y-1.5"><label class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold" for="catatan">Catatan (opsional)</label><textarea id="catatan" rows="2" class="glass-input w-full px-3 py-2.5 text-sm" placeholder="Permintaan khusus"></textarea></div>
+            <div class="flex gap-2"><button type="button" class="btn-glass flex-1 py-3 text-sm font-medium" onclick="goStep(1)">Kembali</button><button type="button" class="btn-solid-white flex-[2] py-3 text-sm font-semibold" onclick="if(ensureGuest()) goStep(3)">Lanjut Pembayaran</button></div>
+          <?php endif; ?>
         </div>
 
         <div id="step3" class="step flex-col gap-4">
@@ -534,31 +548,47 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
             <div><h3 class="text-lg font-semibold text-white text-crisp">Pilih Metode Pembayaran</h3><p class="text-xs text-white/80 mt-1">Pilih metode (sesuai sistem: Cash, Transfer, QRIS, E-Wallet). <strong>Bayar Cash diprioritaskan</strong>. Detail & instruksi pembayaran ditampilkan di halaman pembayaran aman setelah Anda melanjutkan.</p></div>
 
             <div class="flex flex-col gap-2" id="payMethods">
-              <label class="pay-opt flex items-center gap-3 p-3 rounded-[2px] bg-white/10 border border-[#7fa6ff]/50 cursor-pointer" data-pay="Cash">
+              <label class="pay-opt flex items-center gap-3 p-3 rounded-lg bg-white/10 border border-[#7fa6ff]/50 cursor-pointer" data-pay="Cash">
                 <input type="radio" name="pay" value="Cash" checked class="accent-[#7fa6ff]">
-                <div class="flex-1"><div class="flex items-center gap-2"><span class="text-sm font-semibold text-white">Bayar di Hotel (Cash)</span><span class="text-[10px] px-2 py-0.5 rounded bg-[#7fa6ff]/20 text-[#7fa6ff] font-semibold uppercase tracking-wider">Prioritas</span></div><div class="text-[11px] text-white/70">Tunai di resepsionis • konfirmasi via WhatsApp</div></div>
+                <div class="flex-1"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-semibold text-white">Bayar di Hotel (Cash)</span><span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold uppercase tracking-wider">Direkomendasikan • Paling Aman</span></div><div class="text-[11px] text-white/70">Bayar langsung di resepsionis (verifikasi tatap muka, tanpa risiko salah transfer/tautan online).</div></div>
               </label>
-              <label class="pay-opt flex items-center gap-3 p-3 rounded-[2px] bg-white/5 border border-white/10 cursor-pointer" data-pay="QRIS">
+              <label class="pay-opt flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10 cursor-pointer" data-pay="QRIS">
                 <input type="radio" name="pay" value="QRIS" class="accent-[#7fa6ff]">
                 <div><div class="text-sm font-semibold text-white">QRIS (Online)</div><div class="text-[11px] text-white/70">Pembayaran QR instan</div></div>
               </label>
-              <label class="pay-opt flex items-center gap-3 p-3 rounded-[2px] bg-white/5 border border-white/10 cursor-pointer" data-pay="Transfer">
+              <label class="pay-opt flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10 cursor-pointer" data-pay="Transfer">
                 <input type="radio" name="pay" value="Transfer" class="accent-[#7fa6ff]">
                 <div><div class="text-sm font-semibold text-white">Transfer Bank / Virtual Account (Online)</div><div class="text-[11px] text-white/70">Transfer/VA sesuai instruksi</div></div>
               </label>
-              <label class="pay-opt flex items-center gap-3 p-3 rounded-[2px] bg-white/5 border border-white/10 cursor-pointer" data-pay="E-Wallet">
+              <label class="pay-opt flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10 cursor-pointer" data-pay="E-Wallet">
                 <input type="radio" name="pay" value="E-Wallet" class="accent-[#7fa6ff]">
                 <div><div class="text-sm font-semibold text-white">E-Wallet (Online)</div><div class="text-[11px] text-white/70">Dompet digital sesuai ketersediaan</div></div>
               </label>
             </div>
 
-            <div class="p-4 rounded-[2px] bg-white/5 border border-white/10 text-sm space-y-1.5">
+            <div class="p-4 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-2">
+              <div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Jenis Pembayaran</div>
+              <div class="flex flex-col gap-2" id="jenisBayarOpts">
+                <label class="jb-opt flex items-center gap-3 p-3 rounded-lg bg-white/10 border border-[#7fa6ff]/50 cursor-pointer" data-jb="Penuh">
+                  <input type="radio" name="jenis_bayar" value="Penuh" checked class="accent-[#7fa6ff]">
+                  <div class="flex-1"><div class="text-sm font-semibold text-white">Bayar Penuh (Lunas)</div><div class="text-[11px] text-white/70">Bayar seluruh estimasi tagihan sekarang: <strong class="text-white" id="jbFullAmt">-</strong></div></div>
+                </label>
+                <label class="jb-opt flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10 cursor-pointer" data-jb="DP">
+                  <input type="radio" name="jenis_bayar" value="DP" class="accent-[#7fa6ff]">
+                  <div class="flex-1"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-semibold text-white">DP (Uang Muka)</span><span class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-semibold uppercase tracking-wider">Min. Rp 100.000</span></div><div class="text-[11px] text-white/70">Bayar DP sekarang: <strong class="text-white" id="jbDpAmt">-</strong> &bull; Sisa: <strong class="text-white" id="jbDpSisa">-</strong> (<?= h($dpPersen) ?>% dari total, minimal Rp 100.000; dilunasi sesuai ketentuan).</div></div>
+                </label>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-lg bg-white/5 border border-white/10 text-sm space-y-1.5">
               <div class="flex justify-between"><span class="text-white/80">Kamar</span><span class="text-white font-medium text-right"><?= h($kat['nama_kategori']) ?><?php if($selTipe): ?> (<?= h($selTipe['jenis_tempat_tidur']) ?>)<?php endif; ?></span></div>
               <div class="flex justify-between"><span class="text-white/80">Tarif/malam</span><span class="text-white font-medium"><?= h($hargaMin?rp($hargaMin):'-') ?></span></div>
               <div class="flex justify-between" id="sumExtraRow" style="display:none"><span class="text-white/80">Extra bed/malam</span><span class="text-white font-medium"><?= h(rp($hargaExtra)) ?></span></div>
               <div class="flex justify-between"><span class="text-white/80">Durasi</span><span class="text-white font-medium" id="sumNights">1 malam</span></div>
-              <div class="border-t border-white/10 pt-2 mt-1 flex justify-between items-baseline"><span class="text-white font-semibold">Estimasi Total</span><span class="text-[#7fa6ff] text-lg font-bold" id="sumTotal"><?= h(rp($hargaMin)) ?></span></div>
-              <div class="text-[11px] text-white/70 pt-1">Estimasi (tarif × malam + extra bed). DP <?= h($dpPersen) ?>%, batas bayar <?= h($batasBayar) ?> jam. Total & ketersediaan final dikonfirmasi resepsionis/sistem.</div>
+              <div class="border-t border-white/10 pt-2 mt-1 flex justify-between items-baseline"><span class="text-white font-semibold">Estimasi Total Tagihan</span><span class="text-[#7fa6ff] text-lg font-bold" id="sumTotal"><?= h(rp($hargaMin)) ?></span></div>
+              <div class="flex justify-between items-baseline"><span class="text-white/80">Bayar Sekarang</span><span class="text-white font-semibold" id="sumPayNow"><?= h(rp($hargaMin)) ?></span></div>
+              <div class="flex justify-between items-baseline" id="sumSisaRow" style="display:none"><span class="text-white/80">Sisa Tagihan</span><span class="text-amber-200 font-semibold" id="sumSisa">Rp 0</span></div>
+              <div class="text-[11px] text-white/70 pt-1">Estimasi (tarif x malam + extra bed). DP <?= h($dpPersen) ?>% (minimal Rp 100.000), batas bayar <?= h($batasBayar) ?> jam. Total & ketersediaan final dikonfirmasi resepsionis/sistem.</div>
             </div>
 
             <div class="flex gap-2">
@@ -568,7 +598,7 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
                 Lanjut ke Pembayaran
               </button>
             </div>
-            <p class="text-[11px] text-white/70">Detail pembayaran akan dibuka di tab baru. <strong>Cash (uji coba)</strong>: nomor pesanan dibuat otomatis. Online: ikuti instruksi & konfirmasi via WhatsApp.</p>
+            <p class="text-[11px] text-white/70">Detail pembayaran akan dibuka di tab baru. <strong>Cash (uji coba)</strong>: nomor pesanan dibuat otomatis. Online: ikuti instruksi pembayaran dan lakukan verifikasi/pencatatan ke resepsionis.</p>
             <form id="payForm" method="post" action="<?= h(BASE_URL.'/pages/pembayaran.php') ?>" target="_blank" class="hidden">
               <input type="hidden" name="id_kategori" value="<?= h($kat['id_kategori']) ?>">
               <input type="hidden" name="id_tipe" id="pf_tipe" value="<?= h($selTipe ? $selTipe['id_tipe'] : '') ?>">
@@ -579,8 +609,15 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
               <input type="hidden" name="nama" id="pf_nama">
               <input type="hidden" name="nowa" id="pf_nowa">
               <input type="hidden" name="email" id="pf_email">
+              <input type="hidden" name="negara" id="pf_negara">
+              <input type="hidden" name="untuk_orang_lain" id="pf_untuk_orang_lain">
+              <input type="hidden" name="nama_penghuni" id="pf_nama_penghuni">
+              <input type="hidden" name="kode_negara_penghuni" id="pf_kode_negara_penghuni">
+              <input type="hidden" name="no_hp_penghuni" id="pf_no_hp_penghuni">
+              <input type="hidden" name="negara_penghuni" id="pf_negara_penghuni">
               <input type="hidden" name="catatan" id="pf_catatan">
               <input type="hidden" name="pay" id="pf_pay">
+              <input type="hidden" name="jenis_bayar" id="pf_jenis_bayar" value="Penuh">
               <input type="hidden" name="action" id="pf_action">
             </form>
           </div>
@@ -592,13 +629,13 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
               <div class="flex items-center gap-1.5 text-[11px] text-emerald-300 font-medium"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Pembayaran Aman</div>
             </div>
 
-            <div class="p-4 rounded-[2px] bg-white/5 border border-white/10 flex flex-col gap-2">
+            <div class="p-4 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-2">
               <div class="flex items-center justify-between gap-2"><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Metode Dipilih</div><span id="secureMethodBadge" class="text-xs px-2.5 py-1 rounded bg-[#7fa6ff]/20 text-[#7fa6ff] font-semibold">Cash</span></div>
-              <div class="text-sm text-white/90">Estimasi total: <strong class="text-[#7fa6ff]" id="secureTotal"><?= h(rp($hargaMin)) ?></strong> <span class="text-white/60">•</span> <span id="secureNights">1 malam</span></div>
+              <div class="text-sm text-white/90">Bayar sekarang (estimasi): <strong class="text-[#7fa6ff]" id="secureTotal"><?= h(rp($hargaMin)) ?></strong> <span class="text-white/60">&bull;</span> <span id="secureNights">1 malam</span></div>
               <div class="text-xs text-white/70">Tamu: <span id="secureGuest" class="text-white/90 font-medium">-</span></div>
             </div>
 
-            <div id="verifyBox" class="p-4 rounded-[2px] bg-white/5 border border-white/10 flex flex-col gap-3">
+            <div id="verifyBox" class="p-4 rounded-lg bg-white/5 border border-white/10 flex flex-col gap-3">
               <div class="flex items-start gap-3">
                 <div class="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg></div>
                 <div><div class="text-sm font-semibold text-white">Verifikasi & Keamanan</div><div class="text-xs text-white/75 mt-0.5">Untuk melindungi pemesanan Anda, pastikan data sudah benar sebelum melanjutkan ke instruksi pembayaran/konfirmasi.</div></div>
@@ -614,72 +651,61 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
             </div>
 
             <div id="payDetailBox" class="hidden flex-col gap-3">
-              <div class="flex items-center gap-2 p-3 rounded-[2px] bg-emerald-500/10 border border-emerald-400/25 text-emerald-200 text-xs font-medium"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg> Data terverifikasi. Lanjutkan sesuai metode pembayaran.</div>
+              <div class="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-400/25 text-emerald-200 text-xs font-medium"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg> Data terverifikasi. Lanjutkan sesuai metode pembayaran.</div>
 
               <!-- CASH detail -->
-              <div id="payCashBox" class="hidden p-4 rounded-[2px] bg-[#7fa6ff]/10 border border-[#7fa6ff]/30 flex-col gap-3">
+              <div id="payCashBox" class="hidden p-4 rounded-lg bg-[#7fa6ff]/10 border border-[#7fa6ff]/30 flex-col gap-3">
                 <div class="flex items-start gap-3">
                   <div class="w-9 h-9 rounded-full bg-[#7fa6ff]/20 text-[#7fa6ff] flex items-center justify-center shrink-0"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.1 4 4.1-1.1a9.9 9.9 0 1 0 5.5-17.9zm0 18.1a8.1 8.1 0 0 1-4.1-1.1l-.3-.2-2.4.6.6-2.3-.2-.3a8.1 8.1 0 1 1 6.4 3.3zm4.5-6.1c-.2-.1-1.4-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.6.1a6.6 6.6 0 0 1-1.9-1.2 7.4 7.4 0 0 1-1.4-1.7c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.2-.3.3-.5s0-.4 0-.5-.6-1.5-.8-2-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9 5 5 0 0 0 3 .9 2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c-.1-.1-.2-.1-.5-.2z"/></svg></div>
-                  <div><div class="text-sm font-semibold text-white">Konfirmasi Bayar Cash via WhatsApp</div><div class="text-xs text-white/80 mt-0.5">Metode <strong>Bayar di Hotel (Cash)</strong> (prioritas). Lanjutkan ke WhatsApp untuk konfirmasi ketersediaan & reservasi ke resepsionis 24 jam.</div></div>
+                  <div><div class="text-sm font-semibold text-white">Bayar di Hotel (Cash)</div><div class="text-xs text-white/80 mt-0.5">Metode <strong>Cash</strong> (prioritas). Lanjutkan ke halaman pembayaran untuk membuat/melihat nomor pesanan dan instruksi — tanpa konfirmasi WhatsApp.</div></div>
                 </div>
-                <button type="button" class="btn-solid-white w-full py-3 text-sm font-semibold inline-flex items-center justify-center gap-2" onclick="submitCashWA()"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.1 4 4.1-1.1a9.9 9.9 0 1 0 5.5-17.9zm0 18.1a8.1 8.1 0 0 1-4.1-1.1l-.3-.2-2.4.6.6-2.3-.2-.3a8.1 8.1 0 1 1 6.4 3.3zm4.5-6.1c-.2-.1-1.4-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.6.1a6.6 6.6 0 0 1-1.9-1.2 7.4 7.4 0 0 1-1.4-1.7c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.2-.3.3-.5s0-.4 0-.5-.6-1.5-.8-2-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9 5 5 0 0 0 3 .9 2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c-.1-.1-.2-.1-.5-.2z"/></svg> Konfirmasi Cash via WhatsApp</button>
-                <p class="text-[11px] text-white/70">Pembayaran cash dicatat/dikonfirmasi resepsionis (metode: Cash).</p>
+                <button type="button" class="btn-solid-white w-full py-3 text-sm font-semibold" onclick="submitToPaymentPage()">Lanjut ke Halaman Pembayaran</button>
+                <p class="text-[11px] text-white/70">Nomor pesanan & status ditampilkan di halaman pembayaran/sistem.</p>
               </div>
 
               <!-- ONLINE detail -->
               <div id="payOnlineBox" class="hidden flex-col gap-3">
-                <div class="p-4 rounded-[2px] bg-white/5 border border-white/10">
+                <div class="p-4 rounded-lg bg-white/5 border border-white/10">
                   <div class="flex items-center justify-between gap-2 mb-3">
                     <div><div class="text-[11px] uppercase tracking-[2px] text-[#7fa6ff] font-semibold">Instruksi Pembayaran Online</div><div class="text-sm text-white/90 mt-0.5">Metode tercatat di sistem: <span id="onlineMethodLabel" class="font-semibold text-white">QRIS</span></div></div>
                     <span class="text-[10px] px-2 py-1 rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 font-semibold">Menunggu pembayaran</span>
                   </div>
                   <div class="flex gap-2 mb-3">
-                    <button type="button" class="pay-tab flex-1 py-2 px-2 rounded-[2px] bg-white/15 border border-[#7fa6ff]/40 text-xs font-semibold" data-otab="qris" onclick="switchOnlineTab('qris')">QRIS</button>
-                    <button type="button" class="pay-tab flex-1 py-2 px-2 rounded-[2px] bg-white/5 border border-white/10 text-xs font-medium text-white/80" data-otab="va" onclick="switchOnlineTab('va')">Transfer/VA</button>
-                    <button type="button" class="pay-tab flex-1 py-2 px-2 rounded-[2px] bg-white/5 border border-white/10 text-xs font-medium text-white/80" data-otab="ewallet" onclick="switchOnlineTab('ewallet')">E-Wallet</button>
+                    <button type="button" class="pay-tab flex-1 py-2 px-2 rounded-lg bg-white/15 border border-[#7fa6ff]/40 text-xs font-semibold" data-otab="qris" onclick="switchOnlineTab('qris')">QRIS</button>
+                    <button type="button" class="pay-tab flex-1 py-2 px-2 rounded-lg bg-white/5 border border-white/10 text-xs font-medium text-white/80" data-otab="va" onclick="switchOnlineTab('va')">Transfer/VA</button>
+                    <button type="button" class="pay-tab flex-1 py-2 px-2 rounded-lg bg-white/5 border border-white/10 text-xs font-medium text-white/80" data-otab="ewallet" onclick="switchOnlineTab('ewallet')">E-Wallet</button>
                   </div>
 
-                  <div id="otab-qris" class="otab flex flex-col sm:flex-row gap-3 items-center">
-                    <div class="bg-white p-3 rounded-[2px] shrink-0">
-                      <svg class="w-36 h-36 text-[#0b1b45]" fill="currentColor" viewBox="0 0 200 200" aria-label="Contoh QRIS">
-                        <rect height="48" rx="4" width="48" x="10" y="10"></rect><rect fill="white" height="32" width="32" x="18" y="18"></rect><rect height="20" width="20" x="24" y="24"></rect>
-                        <rect height="48" rx="4" width="48" x="142" y="10"></rect><rect fill="white" height="32" width="32" x="150" y="18"></rect><rect height="20" width="20" x="156" y="24"></rect>
-                        <rect height="48" rx="4" width="48" x="10" y="142"></rect><rect fill="white" height="32" width="32" x="18" y="150"></rect><rect height="20" width="20" x="24" y="156"></rect>
-                        <rect height="10" width="28" x="65" y="45"></rect><rect height="20" rx="3" width="64" x="68" y="72"></rect><rect height="18" rx="2" width="30" x="85" y="98"></rect><rect height="16" width="24" x="150" y="100"></rect><rect height="28" width="18" x="90" y="140"></rect><rect height="15" width="45" x="140" y="160"></rect>
-                        <circle cx="70" cy="24" r="5"></circle><circle cx="110" cy="24" r="5"></circle><circle cx="45" cy="76" r="4"></circle><circle cx="130" cy="104" r="4"></circle><circle cx="76" cy="180" r="5"></circle>
-                      </svg>
-                      <div class="text-[10px] text-center text-[#0b1b45] font-semibold mt-1">QRIS • <?= h($namaHotel) ?></div>
-                    </div>
-                    <div class="text-xs text-white/85 space-y-2">
-                      <p class="font-medium text-white">Bayar via QRIS (metode: QRIS)</p>
-                      <ol class="list-decimal list-inside space-y-1 text-white/80">
-                        <li>Buka m-banking/e-wallet (GoPay, OVO, DANA, ShopeePay, dll).</li>
-                        <li>Scan kode QR atau minta kode QR resmi ke resepsionis.</li>
-                        <li>Bayar sesuai <strong class="text-[#7fa6ff]">estimasi total</strong> dan simpan bukti.</li>
-                        <li>Kirim bukti & konfirmasi ke WhatsApp resepsionis.</li>
-                      </ol>
-                      <p class="text-[11px] text-white/70">Kode QR/nominal final & verifikasi diberikan oleh resepsionis.</p>
-                    </div>
+                  <div id="otab-qris" class="otab flex flex-col gap-2">
+                    <p class="text-xs text-white/85 font-medium">Bayar via QRIS (metode: QRIS)</p>
+                    <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-400/30 text-xs text-amber-100">Untuk keamanan, <strong>kode QRIS tidak ditampilkan di halaman ini</strong>. Minta <strong>kode QRIS resmi & nominal final</strong> langsung dari resepsionis melalui kontak resmi, lalu verifikasi sebelum membayar.</div>
+                    <ol class="list-decimal list-inside space-y-1 text-xs text-white/80">
+                      <li>Hubungi resepsionis resmi untuk meminta QRIS & nominal final.</li>
+                      <li>Verifikasi penerima/nominal, bayar sesuai instruksi resmi, dan simpan bukti.</li>
+                      <li>Simpan bukti dan tunjukkan ke resepsionis untuk verifikasi & pencatatan.</li>
+                    </ol>
                   </div>
 
                   <div id="otab-va" class="otab hidden flex-col gap-2">
-                    <p class="text-xs text-white/85">Pembayaran dicatat sebagai <strong>Transfer</strong>. Nomor rekening/Virtual Account final & nominal dikonfirmasi oleh resepsionis.</p>
-                    <div class="p-3 rounded-[2px] bg-white/5 border border-white/10 flex items-center justify-between gap-2"><div><div class="text-[11px] uppercase tracking-[1px] text-[#7fa6ff] font-semibold">Virtual Account / Transfer</div><div class="text-sm text-white font-medium">BCA / Mandiri / BRI (sesuai instruksi)</div><div class="text-[11px] text-white/70">Minta nomor VA/rekening tujuan & berita transfer ke resepsionis</div></div><button type="button" class="btn-glass px-3 py-1.5 text-xs" onclick="copyHotelWA()">Salin No. WA</button></div>
+                    <p class="text-xs text-white/85">Pembayaran dicatat sebagai <strong>Transfer</strong>.</p>
+                    <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-400/30 text-xs text-amber-100">Untuk keamanan, <strong>nomor rekening/Virtual Account tidak ditampilkan di halaman ini</strong>. Minta nomor VA/rekening tujuan, nama penerima, dan nominal final langsung dari resepsionis (kontak resmi) lalu <strong>verifikasi sebelum transfer</strong>.</div>
+                    <div class="p-3 rounded-lg bg-white/5 border border-white/10 flex items-center justify-between gap-2"><div><div class="text-[11px] uppercase tracking-[1px] text-[#7fa6ff] font-semibold">Kontak Resmi Verifikasi</div><div class="text-sm text-white font-medium">Resepsionis <?= h($namaHotel) ?></div><div class="text-[11px] text-white/70">Minta VA/rekening & nominal final via kontak resmi</div></div><button type="button" class="btn-glass px-3 py-1.5 text-xs" onclick="copyHotelWA()">Salin No. WA</button></div>
                     <div class="text-[11px] text-white/70">Setelah transfer, kirim bukti pembayaran via WhatsApp untuk verifikasi & pencatatan.</div>
                   </div>
 
                   <div id="otab-ewallet" class="otab hidden flex-col gap-2">
-                    <p class="text-xs text-white/85">Pembayaran dicatat sebagai <strong>E-Wallet</strong> (sesuai ketersediaan). Tujuan/QR & nominal final dikonfirmasi resepsionis, lalu kirim bukti.</p>
-                    <div class="p-3 rounded-[2px] bg-white/5 border border-white/10 text-sm text-white/90">Contoh: GoPay / OVO / DANA / ShopeePay.</div>
+                    <p class="text-xs text-white/85">Pembayaran dicatat sebagai <strong>E-Wallet</strong> (sesuai ketersediaan).</p>
+                    <div class="p-3 rounded-lg bg-amber-500/10 border border-amber-400/30 text-xs text-amber-100">Untuk keamanan, <strong>tujuan/QR e-wallet tidak ditampilkan di halaman ini</strong>. Minta tujuan & nominal final langsung dari resepsionis melalui kontak resmi dan verifikasi sebelum membayar.</div>
+                    <div class="p-3 rounded-lg bg-white/5 border border-white/10 text-sm text-white/90">E-wallet sesuai ketersediaan — konfirmasi tujuan & nominal ke resepsionis, lalu kirim bukti.</div>
                   </div>
                 </div>
 
-                <div class="p-3 rounded-[2px] bg-white/5 border border-white/10 text-[11px] text-white/75">Pemesanan web ini bersifat permintaan: <strong>belum otomatis tercatat</strong> sampai dikonfirmasi resepsionis. Simpan bukti bayar & kirim konfirmasi via WhatsApp.</div>
-                <button type="button" class="btn-solid-white w-full py-3 text-sm font-semibold" onclick="submitOnlinePay()">Saya Sudah Melakukan Pembayaran — Konfirmasi via WhatsApp</button>
+                <div class="p-3 rounded-lg bg-white/5 border border-white/10 text-[11px] text-white/75">Pemesanan web ini bersifat permintaan: <strong>belum otomatis tercatat</strong> sampai diverifikasi & dicatat resepsionis. Tidak diperlukan konfirmasi WhatsApp melalui halaman ini.</div>
+                <button type="button" class="btn-solid-white w-full py-3 text-sm font-semibold" onclick="submitToPaymentPage()">Lanjut ke Halaman Pembayaran</button>
               </div>
             </div>
 
-            <div id="bookMsg" class="hidden p-3 rounded-[2px] bg-white/10 border border-white/20 text-sm text-white"></div>
+            <div id="bookMsg" class="hidden p-3 rounded-lg bg-white/10 border border-white/20 text-sm text-white"></div>
           </div>
         </div>
       </div>
@@ -692,13 +718,20 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
   </div>
 </section>
 
+<section class="w-full max-w-[1120px] mx-auto px-4 mb-6 -mt-2">
+  <div class="flex flex-col items-center justify-center gap-3 text-center">
+    <span class="text-xs md:text-sm uppercase font-semibold tracking-[4px] text-[#7fa6ff] drop-shadow">Mitra Resmi</span>
+    <img src="<?= h(BASE_URL.'/assets/img/traveloka.png') ?>" alt="Traveloka" class="h-14 md:h-20 lg:h-24 w-auto object-contain bg-white/95 rounded px-4 py-2.5 shadow-md" loading="lazy">
+  </div>
+</section>
+
 <footer class="w-full max-w-[1120px] mx-auto px-4 pb-12" data-purpose="site-footer">
   <div class="glass-panel p-8 md:p-12">
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10 pb-8 border-b border-white/15">
       <div class="space-y-4">
         <div class="select-none"><span class="text-base font-bold tracking-[3px] text-white text-crisp">NEW KENCANA</span><span class="block text-[10px] font-semibold tracking-[6px] text-[#7fa6ff] drop-shadow">HOTEL</span></div>
         <p class="text-xs text-white/90 leading-relaxed font-light text-crisp"><?= h($alamat) ?></p>
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-[2px] bg-white/10 border border-white/20 text-xs text-[#7fa6ff] font-medium"><span class="w-2 h-2 rounded-full bg-[#7fa6ff]"></span><span>Layanan Resepsionis & Check-In 24 Jam</span></div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 text-xs text-[#7fa6ff] font-medium"><span class="w-2 h-2 rounded-full bg-[#7fa6ff]"></span><span>Layanan Resepsionis & Check-In 24 Jam</span></div>
         <div class="flex items-center gap-3 pt-1">
           <a class="social-link" href="<?= h($igUrl) ?>" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5A5.5 5.5 0 1 1 6.5 13 5.5 5.5 0 0 1 12 7.5zm0 2A3.5 3.5 0 1 0 15.5 13 3.5 3.5 0 0 0 12 9.5zM18 6.2a1 1 0 1 1-1 1 1 1 0 0 1 1-1z"/></svg></a>
           <a class="social-link" href="<?= h($tiktokUrl) ?>" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 3h2.2a5.7 5.7 0 0 0 3.8 3.6V9a8 8 0 0 1-4-1.2v6.7a5.5 5.5 0 1 1-5.5-5.5c.3 0 .7 0 1 .1v2.5a3 3 0 1 0 2 2.8V3h.5z"/></svg></a>
@@ -713,13 +746,8 @@ body.light .brosur-card{border-color:rgba(11,27,69,.12);background:rgba(11,27,69
       <p class="text-crisp">&copy; <?= date('Y') ?> <?= h($namaHotel) ?>. Hak Cipta Dilindungi.</p>
       <div class="flex items-center gap-4 text-[11px] text-white/75 text-crisp"><a class="hover:text-white transition-colors hover:underline" href="<?= h(BASE_URL.'/pages/syarat-ketentuan.php') ?>">Kebijakan & Ketentuan</a></div>
     </div>
-    <div class="mt-6 pt-5 border-t border-white/15 flex flex-col items-center justify-center gap-2 text-center">
-      <span class="text-[11px] uppercase font-semibold tracking-[3px] text-[#7fa6ff] drop-shadow">Mitra Resmi</span>
-      <img src="<?= h(BASE_URL.'/assets/img/traveloka.png') ?>" alt="Traveloka" class="h-9 md:h-11 w-auto object-contain bg-white/90 rounded px-2.5 py-1.5" loading="lazy">
-    </div>
   </div>
 </footer>
-
 <script>
 function setMainImg(src){ var m=document.getElementById('mainImg'); if(!m) return; if(m.tagName==='IMG'){m.src=src;} else { var img=document.createElement('img'); img.id='mainImg'; img.src=src; img.alt='Foto kamar'; img.className='w-full h-full object-cover'; m.replaceWith(img);} }
 (function(){
@@ -727,15 +755,29 @@ function setMainImg(src){ var m=document.getElementById('mainImg'); if(!m) retur
   function openMenu(){ if(!megaMenu) return; megaMenu.classList.remove('hidden'); requestAnimationFrame(function(){ megaMenu.classList.remove('opacity-0','-translate-y-2'); megaMenu.classList.add('opacity-100','translate-y-0'); }); if(menuBtn) menuBtn.setAttribute('aria-expanded','true'); if(menuIcon) menuIcon.innerHTML='<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>'; }
   function closeMenu(){ if(!megaMenu) return; megaMenu.classList.remove('opacity-100','translate-y-0'); megaMenu.classList.add('opacity-0','-translate-y-2'); if(menuBtn) menuBtn.setAttribute('aria-expanded','false'); if(menuIcon) menuIcon.innerHTML='<path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round"></path>'; setTimeout(function(){ if(menuBtn && menuBtn.getAttribute('aria-expanded')==='false') megaMenu.classList.add('hidden'); },300); }
   if(menuBtn && megaMenu){ menuBtn.addEventListener('click',function(e){ e.stopPropagation(); var closed=megaMenu.classList.contains('hidden')||megaMenu.classList.contains('opacity-0'); closed?openMenu():closeMenu(); }); document.addEventListener('click',function(e){ if(!megaMenu.contains(e.target) && !menuBtn.contains(e.target) && !megaMenu.classList.contains('hidden')) closeMenu(); }); megaMenu.querySelectorAll('.menu-link').forEach(function(a){ a.addEventListener('click', closeMenu); }); }
-  var tbtn=document.getElementById('themeToggleSite'), ticon=document.getElementById('themeIconSite');
-  function setTheme(t){ document.body.classList.toggle('light', t==='light'); try{localStorage.setItem('nk_site_theme', t);}catch(e){} if(ticon){ ticon.innerHTML = (t==='light') ? '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>'; } }
-  var cur='dark'; try{cur=localStorage.getItem('nk_site_theme')||'dark';}catch(e){} setTheme(cur);
-  if(tbtn) tbtn.addEventListener('click', function(){ setTheme(document.body.classList.contains('light')?'dark':'light'); });
 })();
-var basePrice = <?= (int)$hargaMin ?>, extraPrice = <?= (int)$hargaExtra ?>;
+var basePrice = <?= (int)$hargaMin ?>, extraPrice = <?= (int)$hargaExtra ?>, dpPersen = <?= (float)$dpPersen ?>, dpMin = 100000;
 function nights(){ var a=document.getElementById('in').value, b=document.getElementById('out').value; if(!a||!b) return 1; var n=Math.round((new Date(b)-new Date(a))/86400000); return n>0?n:1; }
 function fmt(n){ try{return 'Rp '+Number(n).toLocaleString('id-ID');}catch(e){return 'Rp '+n;} }
-function updateSummary(){ var n=nights(), ex=(document.getElementById('extra')||{}).value==='1'; var total=(basePrice+(ex?extraPrice:0))*n; var sn=document.getElementById('sumNights'); if(sn) sn.textContent=n+' malam'; var st=document.getElementById('sumTotal'); if(st) st.textContent=fmt(total); var er=document.getElementById('sumExtraRow'); if(er) er.style.display=ex?'flex':'none'; }
+function getJenisBayar(){ var el=document.querySelector('input[name="jenis_bayar"]:checked'); return el?el.value:'Penuh'; }
+function calcDp(total){ var dp=Math.max(Math.ceil(total * (dpPersen||0) / 100), dpMin); if(dp>total) dp=total; if(dp<0) dp=0; return dp; }
+function updateSummary(){
+  var n=nights(), ex=(document.getElementById('extra')||{}).value==='1';
+  var total=(basePrice+(ex?extraPrice:0))*n;
+  var dp=calcDp(total), jb=getJenisBayar();
+  var bayar=(jb==='DP')?dp:total, sisa=Math.max(total-bayar,0);
+  var sn=document.getElementById('sumNights'); if(sn) sn.textContent=n+' malam';
+  var st=document.getElementById('sumTotal'); if(st) st.textContent=fmt(total);
+  var er=document.getElementById('sumExtraRow'); if(er) er.style.display=ex?'flex':'none';
+  var spn=document.getElementById('sumPayNow'); if(spn) spn.textContent=fmt(bayar);
+  var ss=document.getElementById('sumSisa'); if(ss) ss.textContent=fmt(sisa);
+  var ssr=document.getElementById('sumSisaRow'); if(ssr) ssr.style.display=(jb==='DP'&&sisa>0)?'flex':'none';
+  var fa=document.getElementById('jbFullAmt'); if(fa) fa.textContent=fmt(total);
+  var da=document.getElementById('jbDpAmt'); if(da) da.textContent=fmt(dp);
+  var ds=document.getElementById('jbDpSisa'); if(ds) ds.textContent=fmt(Math.max(total-dp,0));
+  var stot=document.getElementById('secureTotal'); if(stot) stot.textContent=fmt(bayar);
+  var sn2=document.getElementById('secureNights'); if(sn2) sn2.textContent=n+' malam';
+}
 function goStep(s){ [1,2,3].forEach(function(i){ var el=document.getElementById('step'+i), b=document.getElementById('b'+i); if(el){el.classList.toggle('active',i===s);} if(b){b.style.background=(i<=s)?'#7fa6ff':'rgba(255,255,255,.15)'; b.style.color=(i<=s)?'#0b1b45':'#fff';} }); var t=document.getElementById('stepTitle'); if(t) t.textContent=(s===1?'Jadwal':(s===2?'Data Tamu':'Pembayaran')); if(s===3){ updateSummary(); if(typeof resetPayFlow==='function') resetPayFlow(); if(typeof updatePayUI==='function') updatePayUI(); } }
 ['in','out','extra'].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('change', updateSummary); }); updateSummary();
 function getPay(){ var el=document.querySelector('input[name="pay"]:checked'); return el?el.value:'Cash'; }
@@ -754,28 +796,39 @@ function buildMsg(metode, prefix){
   lines.push('Check-out: '+((document.getElementById('out')||{}).value||'-'));
   lines.push('Tamu: '+((document.getElementById('tamu')||{}).value||'-'));
   lines.push('Extra bed: '+ex);
+  var jb=getJenisBayar();
   lines.push('Metode bayar: '+metode);
-  lines.push('Estimasi total: '+((document.getElementById('sumTotal')||{}).textContent||'-'));
+  lines.push('Jenis bayar: '+(jb==='DP'?'DP (Uang Muka, min. Rp 100.000)':'Bayar Penuh (Lunas)'));
+  lines.push('Estimasi total tagihan: '+((document.getElementById('sumTotal')||{}).textContent||'-'));
+  lines.push('Bayar sekarang: '+((document.getElementById('sumPayNow')||{}).textContent||'-'));
+  if(jb==='DP') lines.push('Sisa tagihan: '+((document.getElementById('sumSisa')||{}).textContent||'-'));
   if(cat.trim()) lines.push('Catatan: '+cat.trim());
   lines.push('Mohon konfirmasi ketersediaan dan langkah selanjutnya. Terima kasih.');
   return lines.join('\n');
 }
-function openWA(text){ window.open('https://wa.me/<?= h($waNum) ?>?text='+encodeURIComponent(text),'_blank'); }
-function ensureGuest(){ var nama=(document.getElementById('nama')||{}).value||'', wa=(document.getElementById('nowa')||{}).value||''; if(!nama.trim()||!wa.trim()){ alert('Mohon isi Nama Lengkap dan Nomor WhatsApp pada langkah Data Tamu.'); goStep(2); return false; } return true; }
-function submitCashWA(){
-  if(!ensureGuest()) return;
-  var msg=document.getElementById('bookMsg');
-  if(msg){ msg.classList.remove('hidden'); msg.innerHTML='Permintaan pemesanan <strong><?= h($kat['nama_kategori']) ?></strong> dengan metode <strong>Cash (Bayar di Hotel)</strong> disiapkan. Silakan lanjut konfirmasi via WhatsApp agar tercatat/dikonfirmasi resepsionis.'; }
-  openWA(buildMsg('Cash (Bayar di Hotel)', 'saya ingin konfirmasi pemesanan dengan pembayaran Cash (Bayar di Hotel).'));
+function openWA(text){ /* konfirmasi WA dinonaktifkan */ }
+function ensureGuest(){
+  var ge=document.getElementById('guestErr');
+  function fail(msg){ if(ge){ ge.textContent=msg; ge.classList.remove('hidden'); } else { alert(msg); } goStep(2); return false; }
+  if(ge){ ge.classList.add('hidden'); ge.textContent=''; }
+  if(!document.getElementById('nama')) return true; // not logged-in view
+  var nama=((document.getElementById('nama')||{}).value||'').trim();
+  var wa=((document.getElementById('nowa')||{}).value||'').trim();
+  var negara=((document.getElementById('negara')||{}).value||'').trim();
+  var email=((document.getElementById('emailt')||{}).value||'').trim();
+  if(!nama || !wa || !negara || !email){ return fail('Mohon lengkapi semua data pemesan (nama, nomor HP/WhatsApp, negara, dan email) sebelum melanjutkan.'); }
+  var uol=(document.getElementById('untuk_orang_lain')||{}).checked;
+  if(uol){
+    var np=((document.getElementById('nama_penghuni')||{}).value||'').trim();
+    var kp=((document.getElementById('kode_negara_penghuni')||{}).value||'').trim();
+    var hp=((document.getElementById('no_hp_penghuni')||{}).value||'').trim();
+    var ng=((document.getElementById('negara_penghuni')||{}).value||'').trim();
+    if(!np || !kp || !hp || !ng){ return fail('Mohon lengkapi semua data penghuni (nama, kode negara, no. HP, dan negara) karena pemesanan untuk orang lain.'); }
+  }
+  return true;
 }
-function submitOnlinePay(){
-  if(!ensureGuest()) return;
-  var pay=getPay();
-  if(pay==='Cash'){ submitCashWA(); return; }
-  var msg=document.getElementById('bookMsg');
-  if(msg){ msg.classList.remove('hidden'); msg.innerHTML='Konfirmasi pembayaran online <strong>'+pay+'</strong> untuk <strong><?= h($kat['nama_kategori']) ?></strong> disiapkan. Kirim bukti & detail ke WhatsApp agar pembayaran diverifikasi dan dicatat di sistem (metode: '+pay+').'; }
-  openWA(buildMsg(pay+' (Online)', 'saya sudah/akan melakukan pembayaran online ('+pay+') dan ingin konfirmasi reservasi.'));
-}
+function submitCashWA(){ submitToPaymentPage(); }
+function submitOnlinePay(){ submitToPaymentPage(); }
 function updatePayUI(){
   var pay=getPay();
   document.querySelectorAll('.pay-opt').forEach(function(l){
@@ -783,6 +836,13 @@ function updatePayUI(){
     l.style.borderColor = active ? 'rgba(127,166,255,.5)' : 'rgba(255,255,255,.1)';
     l.style.background = active ? 'rgba(127,166,255,.12)' : 'rgba(255,255,255,.05)';
   });
+  var jb=getJenisBayar();
+  document.querySelectorAll('.jb-opt').forEach(function(l){
+    var active = (l.getAttribute('data-jb')===jb);
+    l.style.borderColor = active ? 'rgba(127,166,255,.5)' : 'rgba(255,255,255,.1)';
+    l.style.background = active ? 'rgba(127,166,255,.12)' : 'rgba(255,255,255,.05)';
+  });
+  updateSummary();
 }
 function resetPayFlow(){
   var sv=document.getElementById('paySelectView'), sec=document.getElementById('paySecureView');
@@ -794,6 +854,14 @@ function resetPayFlow(){
   var vc=document.getElementById('verifyCheck'); if(vc) vc.checked=false;
   var ve=document.getElementById('verifyErr'); if(ve) ve.classList.add('hidden');
   var bm=document.getElementById('bookMsg'); if(bm){ bm.classList.add('hidden'); bm.innerHTML=''; }
+}
+function togglePenghuni(){
+  var c=document.getElementById('untuk_orang_lain'); var w=document.getElementById('wrapPenghuni'); if(!c||!w) return;
+  var on = !!c.checked; w.classList.toggle('hidden', !on);
+  ['nama_penghuni','kode_negara_penghuni','no_hp_penghuni','negara_penghuni'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return; el.required = on; if(!on){ el.value=''; }
+  });
+  var ge=document.getElementById('guestErr'); if(ge){ ge.classList.add('hidden'); ge.textContent=''; }
 }
 function submitToPaymentPage(){
   if(!ensureGuest()) return;
@@ -808,10 +876,21 @@ function submitToPaymentPage(){
   document.getElementById('pf_nama').value = (document.getElementById('nama')||{}).value||'';
   document.getElementById('pf_nowa').value = (document.getElementById('nowa')||{}).value||'';
   document.getElementById('pf_email').value = (document.getElementById('emailt')||{}).value||'';
+  if(document.getElementById('pf_negara')) document.getElementById('pf_negara').value = (document.getElementById('negara')||{}).value||'Indonesia';
+  var uol = (document.getElementById('untuk_orang_lain')||{}).checked ? '1':'0';
+  if(document.getElementById('pf_untuk_orang_lain')) document.getElementById('pf_untuk_orang_lain').value = uol;
+  if(document.getElementById('pf_nama_penghuni')) document.getElementById('pf_nama_penghuni').value = uol==='1' ? ((document.getElementById('nama_penghuni')||{}).value||'') : '';
+  if(document.getElementById('pf_kode_negara_penghuni')) document.getElementById('pf_kode_negara_penghuni').value = uol==='1' ? ((document.getElementById('kode_negara_penghuni')||{}).value||'') : '';
+  if(document.getElementById('pf_no_hp_penghuni')) document.getElementById('pf_no_hp_penghuni').value = uol==='1' ? ((document.getElementById('no_hp_penghuni')||{}).value||'') : '';
+  if(document.getElementById('pf_negara_penghuni')) document.getElementById('pf_negara_penghuni').value = uol==='1' ? ((document.getElementById('negara_penghuni')||{}).value||'') : '';
   document.getElementById('pf_catatan').value = (document.getElementById('catatan')||{}).value||'';
   document.getElementById('pf_pay').value = pay;
+  document.getElementById('pf_jenis_bayar').value = getJenisBayar();
   document.getElementById('pf_action').value = (pay==='Cash') ? 'create_cash' : '';
   f.submit();
+  var bm=document.getElementById('bookMsg');
+  var msg='<div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:#dcfce7;font-size:14px;display:flex;gap:10px;align-items:flex-start" role="status" aria-live="polite"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" style="flex:0 0 18px;margin-top:1px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="m8.5 12.5 2.5 2.5 4.5-5"/></svg><div><strong>Permintaan pemesanan dikirim.</strong><div style="opacity:.9;margin-top:2px">Halaman pembayaran/rincian dibuka di tab baru. Jika tidak terbuka, izinkan pop-up lalu coba lagi.</div></div></div>';
+  if(bm){ bm.classList.remove('hidden'); bm.innerHTML=msg; bm.scrollIntoView({behavior:'smooth',block:'nearest'}); }
 }
 function switchOnlineTab(tab){
   document.querySelectorAll('.otab').forEach(function(el){ el.classList.add('hidden'); el.classList.remove('flex'); });
@@ -825,7 +904,9 @@ function switchOnlineTab(tab){
 }
 function copyHotelWA(){ var n='<?= h($wa) ?>'; if(navigator.clipboard){ navigator.clipboard.writeText(n).then(function(){ alert('Nomor WhatsApp resepsionis disalin: '+n); }); } else { prompt('Salin nomor WhatsApp resepsionis:', n); } }
 document.querySelectorAll('input[name="pay"]').forEach(function(r){ r.addEventListener('change', updatePayUI); });
+document.querySelectorAll('input[name="jenis_bayar"]').forEach(function(r){ r.addEventListener('change', updatePayUI); });
 updatePayUI(); resetPayFlow();
 </script>
+<?php include __DIR__ . '/../includes/lenis.php'; ?>
 </body>
 </html>

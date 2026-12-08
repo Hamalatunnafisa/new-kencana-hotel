@@ -6,21 +6,16 @@ $super = is_super();
 $today = date('Y-m-d');
 $now = date('H:i');
 
-function rp($n){ return 'Rp'.number_format((float)$n,0,',','.'); }
-function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; }
-function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); }
-function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; }
-function dm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M',$t):'-'; }
-function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; }
-function nights($ci,$co){ $a=strtotime($ci); $b=strtotime($co); if(!$a||!$b) return 0; $n=(int)round(($b-$a)/86400); return max($n,0); }
-function stClass($st){ return ['Pending'=>'p-warn','Confirmed'=>'p-info','Checked-in'=>'p-ok','Completed'=>'p-mute','Cancelled'=>'p-bad'][$st] ?? 'p-mute'; }
-function payClass($st){ return ['Pending'=>'p-warn','Success'=>'p-ok','Failed'=>'p-bad','Expired'=>'p-mute','Belum Bayar'=>'p-warn'][$st] ?? 'p-mute'; }
-function gen_id($pdo,$table,$col,$prefix,$pad=3){
-  $st=$pdo->query("SELECT $col FROM $table WHERE $col LIKE '{$prefix}%' ORDER BY $col DESC LIMIT 1");
-  $last=$st->fetchColumn();
-  $n=$last ? (int)preg_replace('/\D/','',substr($last,strlen($prefix)))+1 : 1;
-  return $prefix.str_pad((string)$n,$pad,'0',STR_PAD_LEFT);
-}
+if (!function_exists('rp')) { function rp($n){ return 'Rp'.number_format((float)$n,0,',','.'); } }
+if (!function_exists('initials')) { function initials($name){ $p=preg_split('/\s+/',trim((string)$name)); $s=''; foreach(array_slice($p,0,2) as $w){ $s.=mb_strtoupper(mb_substr($w,0,1)); } return $s?:'AD'; } }
+if (!function_exists('shortName')) { function shortName($name){ $p=preg_split('/\s+/',trim((string)$name)); return implode(' ', array_slice($p,0,2)); } }
+if (!function_exists('dmy')) { function dmy($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y',$t):'-'; } }
+if (!function_exists('dm')) { function dm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M',$t):'-'; } }
+if (!function_exists('dtm')) { function dtm($d){ if(!$d) return '-'; $t=strtotime($d); return $t?date('d M Y H:i',$t):'-'; } }
+if (!function_exists('nights')) { function nights($ci,$co){ $a=strtotime($ci); $b=strtotime($co); if(!$a||!$b) return 0; $n=(int)round(($b-$a)/86400); return max($n,0); } }
+if (!function_exists('stClass')) { function stClass($st){ return ['Pending'=>'p-warn','Confirmed'=>'p-info','Checked-in'=>'p-ok','Completed'=>'p-mute','Cancelled'=>'p-bad'][$st] ?? 'p-mute'; } }
+if (!function_exists('payClass')) { function payClass($st){ return ['Pending'=>'p-warn','Success'=>'p-ok','Failed'=>'p-bad','Expired'=>'p-mute','Belum Bayar'=>'p-warn'][$st] ?? 'p-mute'; } }
+if (!function_exists('gen_id')) { function gen_id($pdo,$table,$col,$prefix,$pad=3){ $st=$pdo->query("SELECT $col FROM $table WHERE $col LIKE '{$prefix}%' ORDER BY $col DESC LIMIT 1"); $last=$st->fetchColumn(); $n=$last ? (int)preg_replace('/\D/','',substr($last,strlen($prefix)))+1 : 1; return $prefix.str_pad((string)$n,$pad,'0',STR_PAD_LEFT); } }
 
 $msg=''; $err='';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -29,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
     try {
       if ($act === 'add_ots') {
+        $tamu_mode = $_POST['tamu_mode'] ?? 'existing';
         $id_tamu = trim($_POST['id_tamu'] ?? '');
         $tgl_ci = $_POST['tgl_checkin'] ?? $today;
         $tgl_co = $_POST['tgl_checkout'] ?? '';
@@ -38,27 +34,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id_kamar = trim($_POST['id_kamar'] ?? '');
         $status_awal = $_POST['status_pesanan'] ?? 'Confirmed';
         if (!in_array($status_awal,['Pending','Confirmed','Checked-in'],true)) $status_awal='Confirmed';
-        if ($id_tamu==='' || $tgl_co==='' || $tgl_co <= $tgl_ci) { $err='Tamu, tanggal check-in, dan check-out (setelah check-in) wajib diisi.'; }
-        else {
+
+        // Walk-in baru: data tamu baru
+        $new_nama = trim($_POST['new_nama'] ?? '');
+        $new_no_identitas = trim($_POST['new_no_identitas'] ?? '');
+        $new_jenis_identitas = $_POST['new_jenis_identitas'] ?? 'KTP';
+        if (!in_array($new_jenis_identitas,['KTP','SIM','Paspor'],true)) $new_jenis_identitas='KTP';
+        $new_no_hp = trim($_POST['new_no_hp'] ?? '');
+        $new_email = trim($_POST['new_email'] ?? '');
+
+        $need_new = ($tamu_mode === 'new');
+        if ($need_new) {
+          if ($new_nama === '' || $new_no_identitas === '') { $err='Nama dan nomor identitas tamu walk-in wajib diisi.'; }
+        } else {
+          if ($id_tamu==='') { $err='Pilih tamu terdaftar, atau gunakan mode "Tamu walk-in baru".'; }
+        }
+        if ($err === '' && ($tgl_co==='' || $tgl_co <= $tgl_ci)) { $err='Tanggal check-in dan check-out (setelah check-in) wajib diisi.'; }
+        if ($err === '' && $id_kamar === '') { $err='Pilih kamar untuk reservasi.'; }
+
+        if ($err === '') {
           $pdo->beginTransaction();
-          // resolve tipe from kamar if given
-          $id_tipe = null; $harga = 0;
-          if ($id_kamar !== '') {
+          try {
+            if ($need_new) {
+              $id_tamu = gen_id($pdo,'tb_tamu','id_tamu','TM',3);
+              if ($new_email === '') $new_email = strtolower('walkin.'.preg_replace('/[^a-z0-9]+/','',strtolower($id_tamu)).'@local.test');
+              if ($new_no_hp === '') $new_no_hp = '-';
+              $pdo->prepare("INSERT INTO tb_tamu (id_tamu,nama,email,no_hp,jenis_identitas,no_identitas,tgl_daftar) VALUES (?,?,?,?,?,?,NOW())")
+                  ->execute([$id_tamu,$new_nama,$new_email,$new_no_hp,$new_jenis_identitas,$new_no_identitas]);
+            }
+            // resolve tipe from kamar
             $sk = $pdo->prepare("SELECT k.id_kamar, k.id_tipe, k.status_kamar, tk.harga FROM tb_kamar k JOIN tb_tipe_kamar tk ON tk.id_tipe=k.id_tipe WHERE k.id_kamar=? FOR UPDATE");
             $sk->execute([$id_kamar]);
             $kr = $sk->fetch();
             if (!$kr) { throw new RuntimeException('Kamar tidak ditemukan.'); }
             $id_tipe = $kr['id_tipe']; $harga = (int)$kr['harga'];
             if ($kr['status_kamar'] === 'Maintenance') { throw new RuntimeException('Kamar sedang maintenance.'); }
-            // prevent overlap for assigned room on same dates (simple check)
             $ov = $pdo->prepare("SELECT COUNT(*) FROM tb_detail_pemesanan d JOIN tb_pemesanan p ON p.id_pemesanan=d.id_pemesanan WHERE d.id_kamar=? AND p.status_pesanan IN ('Pending','Confirmed','Checked-in') AND NOT (p.tgl_checkout <= ? OR p.tgl_checkin >= ?)");
             $ov->execute([$id_kamar,$tgl_ci,$tgl_co]);
             if ($ov->fetchColumn() > 0) { throw new RuntimeException('Kamar sudah terpakai pada rentang tanggal tersebut.'); }
-          } else {
-            // fallback: pick first tipe if none (should not happen), but better require
-            $err = 'Pilih kamar untuk reservasi.'; $pdo->rollBack();
-          }
-          if ($err === '') {
+
             $idp = gen_id($pdo,'tb_pemesanan','id_pemesanan','PSN-',3);
             $idd = gen_id($pdo,'tb_detail_pemesanan','id_detail','DTL-',3);
             $pdo->prepare("INSERT INTO tb_pemesanan (id_pemesanan,id_tamu,id_admin,sumber,tgl_pesan,tgl_checkin,tgl_checkout,jumlah_dewasa,jumlah_anak,permintaan_khusus,status_pesanan) VALUES (?,?,?,'On The Spot',NOW(),?,?,?,?,?,?)")
@@ -69,8 +83,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               $pdo->prepare("UPDATE tb_kamar SET status_kamar='Occupied' WHERE id_kamar=? AND status_kamar!='Maintenance'")->execute([$id_kamar]);
             }
             $pdo->commit();
-            $msg = "Reservasi OTS $idp berhasil dibuat.";
+            $msg = $need_new ? "Reservasi OTS $idp berhasil dibuat (tamu baru: $new_nama)." : "Reservasi OTS $idp berhasil dibuat.";
+          } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
           }
+        }
+      } elseif ($act === 'checkout') {
+        $id = trim($_POST['id_pemesanan'] ?? '');
+        if ($id === '') { $err = 'ID pemesanan tidak valid.'; }
+        else {
+          $pdo->beginTransaction();
+          $st = $pdo->prepare("UPDATE tb_pemesanan SET status_pesanan='Completed' WHERE id_pemesanan=? AND status_pesanan='Checked-in'");
+          $st->execute([$id]);
+          if ($st->rowCount()) {
+            $km = $pdo->prepare("SELECT k.id_kamar FROM tb_detail_pemesanan d JOIN tb_kamar k ON k.id_kamar=d.id_kamar WHERE d.id_pemesanan=?");
+            $km->execute([$id]);
+            foreach ($km->fetchAll() as $k) { $pdo->prepare("UPDATE tb_kamar SET status_kamar='Available' WHERE id_kamar=?")->execute([$k['id_kamar']]); }
+            $pdo->commit();
+            $msg = "Check-out berhasil untuk $id.";
+            try{ $pdo->prepare("INSERT INTO tb_log_aktivitas (id_admin,aksi,nama_tabel,id_data,keterangan,waktu) VALUES (?,?,?,?,?,NOW())")->execute([$adm['id'],'CHECKOUT','tb_pemesanan',$id,'Check-out pemesanan '.$id]); }catch(Throwable $e){}
+          } else { $pdo->rollBack(); $err = 'Pemesanan tidak dapat di-check-out (harus status Checked-in).'; }
         }
       }
     } catch (Throwable $e) {
@@ -185,35 +218,40 @@ function icon($name, $class='icon') {
 .notice.err{color:var(--bad);border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(74,222,128,.12);color:var(--ok);border:1px solid rgba(74,222,128,.25)}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
-.modal-back{position:fixed;inset:0;background:rgba(2,6,20,.6);backdrop-filter:blur(4px);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:20px;overflow:auto}
+.modal-back{position:fixed;inset:0;background:rgba(2,6,20,.72);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:20px;overflow:auto}
 .modal-back.open{display:flex}
-.modal{width:100%;max-width:760px;background:var(--card);border:1px solid var(--glass-border);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.35);padding:16px}
-.modal-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:12px}
+.modal{width:100%;max-width:760px;background:var(--bg2);border:1px solid var(--glass-border);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:20px}
+.modal-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:14px}
+.modal .sub{color:var(--muted);font-size:13px;line-height:1.5;margin-top:4px}
+.modal .fg label{color:var(--text);opacity:.9}
+.modal .fg input,.modal .fg select,.modal .fg textarea{background:rgba(8,18,42,.35)}
+:root[data-theme="light"] .modal .fg input,:root[data-theme="light"] .modal .fg select,:root[data-theme="light"] .modal .fg textarea{background:rgba(255,255,255,.9)}
 @media(max-width:800px){.fbar,.row{flex-direction:column;align-items:stretch}}
 </style>
 </head>
 <body>
+<?php include __DIR__ . '/../../includes/page-loader.php'; ?>
 <div class="overlay" id="overlay"></div>
 <div class="app">
   <aside class="side glass" id="sidebar">
     <div class="logo"><img class="logo-img" src="<?= asset('img/logo-hotel.png') ?>" alt="New Kencana"><div class="logo-txt"><b>NEW KENCANA</b><small>HOTEL · ADMIN</small></div></div>
     <nav class="nav">
       <div class="nav-group">Operasional</div>
-      <a href="../index.php"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
-      <a class="on" href="index.php"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
+      <a href="../"><span class="ic"><?= icon('home') ?></span><span class="label">Dashboard</span></a>
+      <a class="on" href="./"><span class="ic"><?= icon('booking') ?></span><span class="label">Pemesanan</span></a>
       <a href="checkin.php"><span class="ic"><?= icon('key') ?></span><span class="label">Check-in / Check-out</span></a>
-      <a href="../kamar/index.php"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
-      <a href="../kritik/index.php"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
-            <a href="../log/index.php"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
+      <a href="../kamar/"><span class="ic"><?= icon('bed') ?></span><span class="label">Status Kamar</span></a>
+      <a href="../kritik/"><span class="ic"><?= icon('msg') ?></span><span class="label">Kritik &amp; Saran</span></a>
+            <a href="../log/"><span class="ic"><?= icon('log') ?></span><span class="label">Log Aktivitas</span></a>
       <div class="nav-group">Keuangan</div>
-      <a href="../pembayaran/index.php"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
-      <a href="../denda/index.php"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
-      <a href="../pembatalan/index.php"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
-      <?php if($super): ?><a href="../laporan/index.php"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
+      <a href="../pembayaran/"><span class="ic"><?= icon('card') ?></span><span class="label">Pembayaran</span><?php if($payPending>0): ?><span class="tag"><?= $payPending ?></span><?php endif; ?></a>
+      <a href="../denda/"><span class="ic"><?= icon('alert') ?></span><span class="label">Denda</span></a>
+      <a href="../pembatalan/"><span class="ic"><?= icon('refund') ?></span><span class="label">Pembatalan &amp; Refund</span><?php if($refundReq>0): ?><span class="tag"><?= $refundReq ?></span><?php endif; ?></a>
+      <?php if($super): ?><a href="../laporan/"><span class="ic"><?= icon('chart') ?></span><span class="label">Laporan Keuangan</span></a>
       <div class="nav-group">Pengelolaan</div>
       <a href="../kamar/tipe.php"><span class="ic"><?= icon('money') ?></span><span class="label">Tarif &amp; Tipe Kamar</span></a>
       <a href="../pengaturan/konten.php"><span class="ic"><?= icon('globe') ?></span><span class="label">Konten Website</span></a>
-      <a href="../pengaturan/index.php"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
+      <a href="../pengaturan/"><span class="ic"><?= icon('settings') ?></span><span class="label">Pengaturan Sistem</span></a><?php endif; ?>
     </nav>
     <div class="side-foot"><span class="dot"></span><span class="label"><?= e(dmy($today)) ?> · <?= e($now) ?> WIB</span></div>
   </aside>
@@ -225,7 +263,7 @@ function icon($name, $class='icon') {
       <div class="spacer"></div>
       <span class="role-badge <?= e($roleKey) ?>"><?= icon($super?'crown':'shield','icon sm') ?> <span class="role-text"><?= e($roleLabel) ?></span></span>
       <button class="ibtn" id="themeBtn" type="button" title="Ganti tema"></button>
-      <a class="prof" href="../profil/index.php" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
+      <a class="prof" href="../profil/" title="Profil saya" style="text-decoration:none;color:inherit"><span class="avatar"><?php $af=$_SESSION['admin']['foto_profil']??''; if($af!=='' && $af!==null): ?><img src="<?= e(BASE_URL.'/'.ltrim($af,'/')) ?>" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"><?php else: ?><?= e($ini) ?><?php endif; ?></span><span class="nm"><?= e($nmShort) ?><small><?= e($roleLabel) ?></small></span></a>
       <a class="ibtn" href="../logout.php" title="Keluar"><?= icon('logout') ?></a>
 </header>
 
@@ -264,7 +302,7 @@ function icon($name, $class='icon') {
             <option value="On The Spot" <?= $sumberF==='On The Spot'?'selected':'' ?>>On The Spot</option>
           </select></div>
           <div class="fg"><label>&nbsp;</label><button class="btn" type="submit"><?= icon('filter','icon sm') ?> Terapkan</button></div>
-          <?php if($q!==''||$statusF!=='all'||$sumberF!=='all'): ?><div class="fg"><label>&nbsp;</label><a class="btn ghost" href="index.php">Reset</a></div><?php endif; ?>
+          <?php if($q!==''||$statusF!=='all'||$sumberF!=='all'): ?><div class="fg"><label>&nbsp;</label><a class="btn ghost" href="./">Reset</a></div><?php endif; ?>
         </form>
         <div class="tw"><table><thead><tr><th>Kode / Waktu Pesan</th><th>Tamu & Kontak</th><th>Kamar</th><th>Menginap</th><th>Sumber</th><th>Pembayaran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
           <?php if(!$rows): ?><tr><td colspan="8" class="empty">Tidak ada data pemesanan.</td></tr><?php endif; foreach($rows as $r): $n=nights($r['tgl_checkin'],$r['tgl_checkout']); $paySt=$r['pay_status'] ?: 'Belum Bayar'; ?>
@@ -276,7 +314,17 @@ function icon($name, $class='icon') {
             <td><?= $r['sumber']==='On The Spot'?'<span class="badge">On The Spot</span>':'<span class="pill p-info">Online</span>' ?></td>
             <td><span class="pill <?= payClass($paySt) ?>"><?= e($paySt) ?></span><small><?= e($r['pay_metode'] ?: '-') ?> · <?= e(rp($r['paid_total'])) ?></small></td>
             <td><span class="pill <?= stClass($r['status_pesanan']) ?>"><?= e($r['status_pesanan']) ?></span></td>
-            <td><div class="actions"><a class="btn ghost sm" href="checkin.php?id=<?= urlencode($r['id_pemesanan']) ?>">Proses</a></div></td>
+            <td><div class="actions">
+              <a class="btn ghost sm" href="checkin.php?id=<?= urlencode($r['id_pemesanan']) ?>">Proses</a>
+              <?php if($r['status_pesanan']==='Checked-in'): ?>
+              <form method="post" style="display:inline" onsubmit="return confirm('Proses check-out untuk <?= e($r['id_pemesanan']) ?>?');">
+                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="action" value="checkout">
+                <input type="hidden" name="id_pemesanan" value="<?= e($r['id_pemesanan']) ?>">
+                <button class="btn sm" type="submit">Check-out</button>
+              </form>
+              <?php endif; ?>
+            </div></td>
           </tr>
           <?php endforeach; ?>
         </tbody></table></div>
@@ -291,19 +339,36 @@ function icon($name, $class='icon') {
       <div><h2 style="margin:0;font-size:18px">Reservasi On The Spot (OTS)</h2><div class="sub">Buat pemesanan baru (sumber: On The Spot) sesuai data tamu, kamar, dan periode menginap.</div></div>
       <button class="ibtn" type="button" id="closeOts" aria-label="Tutup"><?= icon('x') ?></button>
     </div>
-    <form method="post">
+    <form method="post" id="otsForm">
       <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
       <input type="hidden" name="action" value="add_ots">
       <div class="row">
-        <div class="fg" style="min-width:260px"><label>Tamu terdaftar</label><select name="id_tamu" required>
-          <option value="">Pilih tamu…</option>
-          <?php foreach($tamuOpt as $t): ?><option value="<?= e($t['id_tamu']) ?>"><?= e($t['nama']) ?> — <?= e($t['no_identitas']) ?> (<?= e($t['no_hp']) ?>)</option><?php endforeach; ?>
+        <div class="fg" style="min-width:220px"><label>Mode tamu</label>
+          <select name="tamu_mode" id="tamuMode">
+            <option value="existing">Tamu terdaftar</option>
+            <option value="new">Tamu walk-in baru</option>
+          </select>
+        </div>
+        <div class="fg" style="min-width:260px" id="wrapTamuExisting"><label>Tamu terdaftar</label><select name="id_tamu" id="tamuExisting">
+          <option value="">Pilih tamu...</option>
+          <?php foreach($tamuOpt as $t): ?><option value="<?= e($t['id_tamu']) ?>"><?= e($t['nama']) ?> - <?= e($t['no_identitas']) ?> (<?= e($t['no_hp']) ?>)</option><?php endforeach; ?>
         </select></div>
         <div class="fg"><label>Status awal</label><select name="status_pesanan">
           <option value="Confirmed">Confirmed</option>
           <option value="Pending">Pending</option>
           <option value="Checked-in">Checked-in (langsung in-house)</option>
         </select></div>
+      </div>
+      <div id="newTamuFields" style="display:none">
+        <div class="row">
+          <div class="fg" style="min-width:220px"><label>Nama tamu (walk-in)</label><input name="new_nama" placeholder="Nama lengkap tamu"></div>
+          <div class="fg"><label>Jenis identitas</label><select name="new_jenis_identitas"><option value="KTP">KTP</option><option value="SIM">SIM</option><option value="Paspor">Paspor</option></select></div>
+          <div class="fg"><label>No. identitas</label><input name="new_no_identitas" placeholder="Nomor KTP/SIM/Paspor"></div>
+        </div>
+        <div class="row">
+          <div class="fg"><label>No. HP</label><input name="new_no_hp" placeholder="08xxxxxxxxxx"></div>
+          <div class="fg" style="min-width:220px"><label>Email (opsional)</label><input name="new_email" type="email" placeholder="email@contoh.com (opsional)"></div>
+        </div>
       </div>
       <div class="row">
         <div class="fg"><label>Check-in</label><input type="date" name="tgl_checkin" value="<?= e($today) ?>" required></div>
@@ -335,7 +400,23 @@ function icon($name, $class='icon') {
   if(c) c.addEventListener('click', close);
   if(x) x.addEventListener('click', close);
   if(m) m.addEventListener('click', function(e){ if(e.target===m) close(); });
+  if(new URLSearchParams(window.location.search).get('ots')==='1'){ open(); }
+
+  // Toggle tamu walk-in baru
+  var mode=document.getElementById('tamuMode');
+  var wrapExisting=document.getElementById('wrapTamuExisting');
+  var newFields=document.getElementById('newTamuFields');
+  var tamuExisting=document.getElementById('tamuExisting');
+  function syncTamuMode(){
+    var isNew = mode && mode.value === 'new';
+    if(wrapExisting) wrapExisting.style.display = isNew ? 'none' : '';
+    if(newFields) newFields.style.display = isNew ? '' : 'none';
+    if(tamuExisting) tamuExisting.required = !isNew;
+  }
+  if(mode){ mode.addEventListener('change', syncTamuMode); syncTamuMode(); }
 })();
 </script>
+<script src="<?= asset('js/admin-notif.js') ?>" data-notif-url="<?= BASE_URL ?>/api/admin/notifikasi.php" data-pemesanan-url="<?= BASE_URL ?>/admin/pemesanan/index.php"></script>
+<?php include __DIR__ . '/../../includes/lenis.php'; ?>
 </body>
 </html>
